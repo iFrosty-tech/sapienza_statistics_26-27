@@ -919,11 +919,15 @@ function ticksWithin(min, max, target) {
  * Options: identity draws the dashed line y = x; vMarks draws dashed vertical
  * rulings labelled above the frame (for instance the multiples of an order);
  * legend prints the labelled series above the frame; square makes the plot
- * area square (the SVG is cut to it).
+ * area square (the SVG is cut to it); lines draws straight segments over the
+ * points, given in data coordinates and already clipped to the domain (for
+ * instance fitted regression lines), each labelled at its end point, or at
+ * its start with labelAt: 'start', above the line or, with labelSide: 'below', under it.
  * @param {{ id: string, title: string, desc: string,
  *   series: { key: string, label?: string, points: { x: number, y: number|null }[], connect?: boolean, mark?: 'point'|'ring' }[],
  *   xDomain?: [number, number], yDomain?: [number, number], identity?: boolean, vMarks?: { x: number, label: string }[],
- *   legend?: boolean, square?: boolean, width?: number, height?: number, xLabel?: string, yLabel?: string, radius?: number }} options
+ *   legend?: boolean, square?: boolean, width?: number, height?: number, xLabel?: string, yLabel?: string, radius?: number,
+ *   lines?: { x1: number, y1: number, x2: number, y2: number, label?: string, dash?: string, labelAt?: 'start'|'end', labelSide?: 'above'|'below' }[] }} options
  */
 export function renderScatter({
   id,
@@ -941,6 +945,7 @@ export function renderScatter({
   xLabel = '',
   yLabel = '',
   radius,
+  lines = [],
 }) {
   const h = height ?? Math.round(width * 0.6);
   const top = legend || vMarks.length ? 34 : 16;
@@ -1007,9 +1012,23 @@ export function renderScatter({
       out.push(`<circle class="${cls}" cx="${cx}" cy="${cy}" r="${r}"/>`);
     }
   }
+  lines.forEach((l, i) => {
+    out.push(
+      `<line class="chart__fit chart__fit--${i}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''} x1="${round(x(l.x1))}" y1="${round(y(l.y1))}" x2="${round(x(l.x2))}" y2="${round(y(l.y2))}"/>`,
+    );
+  });
   out.push('</g>');
 
   out.push('<g class="chart__labels" aria-hidden="true">');
+  for (const l of lines.filter((t) => t.label)) {
+    const atStart = l.labelAt === 'start';
+    const px = x(atStart ? l.x1 : l.x2);
+    const py = y(atStart ? l.y1 : l.y2);
+    const anchor = px > (g.left + g.right) / 2 ? 'end' : 'start';
+    const dx = anchor === 'end' ? -6 : 6;
+    const dy = l.labelSide === 'below' || py < g.top + 18 ? 14 : -7;
+    out.push(`<text class="chart__annotation chart__fit-label" x="${round(px + dx)}" y="${round(py + dy)}" text-anchor="${anchor}">${escapeXml(l.label)}</text>`);
+  }
   if (legend) {
     let lx = g.left;
     for (const s of series.filter((t) => t.label)) {
