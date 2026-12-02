@@ -122,4 +122,15 @@ export default [
     published: '2026-11-24',
     status: 'published',
   },
+  {
+    number: 10,
+    label: 'Homework 8',
+    shortLabel: '8',
+    title: 'Correlation and regression: the two least-squares lines, r as the geometric mean of their slopes, and independence',
+    abstract:
+      'Covariance and the correlation coefficient are defined and their properties derived, and the regression problem is solved by least squares: the normal equations give the slope b = s_xy / s_x² and the intercept a = ȳ − b x̄, which a sum-of-squares identity shows to be the unique minimum. On Galton’s table of the heights of 928 children and their parents, the data set in which regression was named, both regression lines are computed, regression towards the mean is read from their slopes, and the correlation r = 0.459 is verified to be the geometric mean of the two regression coefficients, an identity then confirmed on Anscombe’s quartet and on simulated samples. Independence is proved to imply uncorrelation for discrete, continuous and general variables, the converse is refuted by Y = X², and the sampling spread of r under independence is shown to fall as 1/√n.',
+    topics: ['Correlation', 'Linear regression', 'Least squares', 'Independence', 'Galton’s data'],
+    published: '2026-12-02',
+    status: 'published',
+  },
 ];
