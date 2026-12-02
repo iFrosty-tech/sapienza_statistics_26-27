@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head-meta.html -->
+    <title>{{hw.label}}: {{hw.title}} · {{site.course}} {{site.academicYear}} · {{site.author}}</title>
+    <meta name="description" content="{{hw.abstract}}" />
+    <script type="module" src="/src/hw10.js"></script>
+  </head>
+  <body class="page page--homework">
+    <!-- @include partials/site-header.html -->
+
+    <main id="main" class="sheet sheet--read">
+      <!-- @include partials/homework-header.html -->
+
+      <div class="read-layout">
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title" class="toc__title">Contents</h2>
+          <ol>
+            <li><a href="#s1"><span class="toc__sec">§1</span> Problem statement</a></li>
+            <li><a href="#s2"><span class="toc__sec">§2</span> Covariance and correlation</a></li>
+            <li><a href="#s3"><span class="toc__sec">§3</span> The regression problem</a></li>
+            <li><a href="#s4"><span class="toc__sec">§4</span> Galton's heights: the two regression lines</a></li>
+            <li><a href="#s5"><span class="toc__sec">§5</span> r as the geometric mean of the slopes</a></li>
+            <li><a href="#s6"><span class="toc__sec">§6</span> What r measures, and what it does not</a></li>
+            <li><a href="#s7"><span class="toc__sec">§7</span> Independence implies uncorrelation</a></li>
+            <li><a href="#s8"><span class="toc__sec">§8</span> The converse, and r under independence</a></li>
+            <li><a href="#s9"><span class="toc__sec">§9</span> Conclusion</a></li>
+            <li><a href="#references"><span class="toc__sec">Ref.</span> References</a></li>
+            <li><a href="#appendix"><span class="toc__sec">App.</span> Parameters</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <!-- ===================================================== §1 -->
+          <section class="hw-section" id="s1" aria-labelledby="s1-title">
+            <h2 id="s1-title"><a class="section-anchor" href="#s1" aria-label="Section 1, link to this section">§1</a> Problem statement</h2>
+            <p>
+              The assignment asks for an exploration of the concept of correlation and of its relationship with regression; for the solution
+              of the regression problem, that is, for the coefficients <span data-tex>a</span> and <span data-tex>b</span> of the
+              least-squares line; for the computation of both regression lines on a data set of two variables, with a verification that the
+              correlation coefficient <span data-tex>r</span> equals the geometric mean of the two regression coefficients; and for a proof that
+              independence implies uncorrelation.
+            </p>
+            <p>
+              The data set is the one in which regression was named: Francis Galton's table of the heights of {{fig.galton.n}} adult children
+              and of their parents (Galton, 1886). The identity between <span data-tex>r</span> and the two slopes is then checked on eight
+              further samples, Anscombe's quartet and four simulated samples, chosen so that the sign, the strength and the shape of the
+              association all vary. Every table, figure and number on the page is produced when the site is built, by
+              <code>src/lib/regression.js</code>, and nothing is typed in by hand.
+            </p>
+          </section>
+
+          <!-- ===================================================== §2 -->
+          <section class="hw-section" id="s2" aria-labelledby="s2-title">
+            <h2 id="s2-title"><a class="section-anchor" href="#s2" aria-label="Section 2, link to this section">§2</a> Covariance and correlation</h2>
+            <p>
+              For two random variables <span data-tex>X</span> and <span data-tex>Y</span> with finite variances, the covariance and the
+              correlation coefficient are
+            </p>
+            <div class="equation" id="eq-1">
+              <div data-tex-display>
+                \operatorname{Cov}(X, Y) = E\bigl[(X - \mu_X)(Y - \mu_Y)\bigr] = E[XY] - \mu_X \mu_Y,
+                \qquad
+                \rho = \frac{\operatorname{Cov}(X, Y)}{\sigma_X \sigma_Y}.
+              </div>
+              <span class="equation__no">(1)</span>
+            </div>
+            <p>
+              The covariance is positive when deviations of the two variables from their means tend to have the same sign, and negative when
+              they tend to have opposite signs; it carries the product of the units of the two variables. Dividing by the two standard
+              deviations removes the units and the scale, and leaves a pure number. For a sample of <span data-tex>n</span> pairs
+              <span data-tex>(x_i, y_i)</span>, the same quantities are computed from the empirical distribution:
+            </p>
+            <div class="equation" id="eq-2">
+              <div data-tex-display>
+                s_{xy} = \frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y}),
+                \qquad
+                r = \frac{s_{xy}}{s_x s_y} = \frac{\sum (x_i - \bar{x})(y_i - \bar{y})}{\sqrt{\sum (x_i - \bar{x})^2 \sum (y_i - \bar{y})^2}},
+              </div>
+              <span class="equation__no">(2)</span>
+            </div>
+            <p>
+              with <span data-tex>s_x^2 = \frac{1}{n}\sum (x_i - \bar{x})^2</span> and likewise for <span data-tex>y</span>. The divisor
+              (<span data-tex>n</span> or <span data-tex>n - 1</span>) cancels in <span data-tex>r</span> and in every ratio used below; we write
+              <span data-tex>S_{xx} = n s_x^2</span>, <span data-tex>S_{yy} = n s_y^2</span> and <span data-tex>S_{xy} = n s_{xy}</span> for the
+              centred sums themselves. The coefficient has four properties that explain its use.
+            </p>
+            <ul>
+              <li>
+                <strong>It is bounded</strong>: <span data-tex>-1 \le r \le 1</span>. With <span data-tex>u_i = x_i - \bar{x}</span> and
+                <span data-tex>v_i = y_i - \bar{y}</span>, the Cauchy–Schwarz inequality gives
+                <span data-tex>(\sum u_i v_i)^2 \le \sum u_i^2 \sum v_i^2</span>, which is <span data-tex>r^2 \le 1</span>.
+              </li>
+              <li>
+                <strong>Its extremes are exact lines</strong>: equality holds in Cauchy–Schwarz if and only if <span data-tex>v</span> is a
+                multiple of <span data-tex>u</span>, that is, if and only if every point lies on one straight line, with positive slope for
+                <span data-tex>r = 1</span> and negative slope for <span data-tex>r = -1</span>.
+              </li>
+              <li>
+                <strong>It is invariant under changes of scale and origin</strong>: replacing <span data-tex>x</span> by
+                <span data-tex>c + d x</span> with <span data-tex>d \gt 0</span> leaves <span data-tex>r</span> unchanged (with
+                <span data-tex>d \lt 0</span> it changes sign). Heights in centimetres have the same correlation as heights in inches.
+              </li>
+              <li>
+                <strong>It is a cosine</strong>: <span data-tex>r</span> is the cosine of the angle between the centred vectors
+                <span data-tex>u</span> and <span data-tex>v</span> of <span data-tex>\mathbb{R}^n</span>. Uncorrelated samples have
+                orthogonal centred vectors, and perfectly correlated samples have parallel ones.
+              </li>
+            </ul>
+            <p>
+              The coefficient is symmetric, <span data-tex>r_{xy} = r_{yx}</span>: it describes the two variables together, and does not
+              distinguish one of them as the explanation of the other. Regression, as the next section shows, does exactly that.
+            </p>
+          </section>
+
+          <!-- ===================================================== §3 -->
+          <section class="hw-section" id="s3" aria-labelledby="s3-title">
+            <h2 id="s3-title"><a class="section-anchor" href="#s3" aria-label="Section 3, link to this section">§3</a> The regression problem</h2>
+            <p>
+              The regression problem asks for the straight line <span data-tex>y = a + b x</span> that best predicts <span data-tex>y</span>
+              from <span data-tex>x</span>. Under the least-squares criterion the best line is the one that minimises the sum of the squared
+              vertical distances of the points from the line:
+            </p>
+            <div class="equation" id="eq-3">
+              <div data-tex-display>S(a, b) = \sum_{i=1}^{n} (y_i - a - b x_i)^2.</div>
+              <span class="equation__no">(3)</span>
+            </div>
+            <h3 id="s3-1">3.1 The normal equations</h3>
+            <p>
+              <span data-tex>S</span> is a quadratic function of <span data-tex>(a, b)</span>, and at a minimum both partial derivatives vanish:
+            </p>
+            <div class="equation" id="eq-4">
+              <div data-tex-display>
+                \frac{\partial S}{\partial a} = -2 \sum (y_i - a - b x_i) = 0,
+                \qquad
+                \frac{\partial S}{\partial b} = -2 \sum x_i (y_i - a - b x_i) = 0.
+              </div>
+              <span class="equation__no">(4)</span>
+            </div>
+            <p>
+              The first equation, divided by <span data-tex>-2n</span>, reads <span data-tex>\bar{y} = a + b\bar{x}</span>: the line passes
+              through the point of the means. Substituting <span data-tex>a = \bar{y} - b\bar{x}</span> into the second gives
+              <span data-tex>\sum x_i \bigl[(y_i - \bar{y}) - b (x_i - \bar{x})\bigr] = 0</span>, and since
+              <span data-tex>\sum \bar{x}\,(y_i - \bar{y}) = \sum \bar{x}\,(x_i - \bar{x}) = 0</span>, the factor <span data-tex>x_i</span> may be
+              replaced by <span data-tex>x_i - \bar{x}</span>:
+              <span data-tex>S_{xy} - b\,S_{xx} = 0</span>. The solution is
+            </p>
+            <div class="equation" id="eq-5">
+              <div data-tex-display>
+                \hat{b} = \frac{S_{xy}}{S_{xx}} = \frac{s_{xy}}{s_x^2} = r\,\frac{s_y}{s_x},
+                \qquad
+                \hat{a} = \bar{y} - \hat{b}\,\bar{x},
+              </div>
+              <span class="equation__no">(5)</span>
+            </div>
+            <p>which exists if and only if the <span data-tex>x_i</span> are not all equal (<span data-tex>S_{xx} \gt 0</span>).</p>
+            <h3 id="s3-2">3.2 The solution is the unique minimum</h3>
+            <p>
+              Write <span data-tex>e_i = y_i - \hat{a} - \hat{b} x_i</span> for the residuals of the fitted line. By (4) they satisfy
+              <span data-tex>\sum e_i = 0</span> and <span data-tex>\sum e_i (x_i - \bar{x}) = 0</span>. For any other line, with
+              <span data-tex>c = (a - \hat{a}) + (b - \hat{b})\bar{x}</span>,
+              <span data-tex>y_i - a - b x_i = e_i - c - (b - \hat{b})(x_i - \bar{x})</span>, and squaring and summing, the three cross terms
+              vanish by these two identities and by <span data-tex>\sum (x_i - \bar{x}) = 0</span>:
+            </p>
+            <div class="equation" id="eq-6">
+              <div data-tex-display>S(a, b) = S(\hat{a}, \hat{b}) + n\,c^2 + (b - \hat{b})^2 S_{xx}.</div>
+              <span class="equation__no">(6)</span>
+            </div>
+            <p>
+              Both added terms are non-negative, and both vanish only when <span data-tex>b = \hat{b}</span> and <span data-tex>a = \hat{a}</span>:
+              (5) is the unique minimum, not merely a stationary point. The test suite of the page checks this numerically, by perturbing
+              <span data-tex>(\hat{a}, \hat{b})</span> in several directions and verifying that <span data-tex>S</span> grows.
+            </p>
+            <h3 id="s3-3">3.3 The population counterpart</h3>
+            <p>
+              The same argument with expectations in place of sums answers the probabilistic question: the linear function
+              <span data-tex>a + bX</span> that minimises the mean squared error <span data-tex>E[(Y - a - bX)^2]</span> has
+              <span data-tex>b = \operatorname{Cov}(X, Y)/\operatorname{Var}(X) = \rho\,\sigma_Y/\sigma_X</span> and
+              <span data-tex>a = \mu_Y - b\mu_X</span>. It is the best <i>linear</i> predictor of <span data-tex>Y</span>; it coincides with the
+              conditional mean <span data-tex>E[Y \mid X]</span> when this is linear in <span data-tex>X</span>, as it is for a bivariate normal
+              law. Formula (5) is its estimate from a sample.
+            </p>
+            <p>
+              Formula (5) states the relationship between correlation and regression in one line: <i>the slope of the regression line is the
+              correlation multiplied by the ratio of the standard deviations</i>. In standard units, where <span data-tex>s_x = s_y = 1</span>,
+              the slope <i>is</i> the correlation. A unit increase of <span data-tex>x</span>, measured in standard deviations, predicts an
+              increase of only <span data-tex>r</span> standard deviations of <span data-tex>y</span>, and since <span data-tex>|r| \le 1</span>,
+              the prediction always lies closer to the mean, in standard units, than the value from which it is made.
+            </p>
+          </section>
+
+          <!-- ===================================================== §4 -->
+          <section class="hw-section" id="s4" aria-labelledby="s4-title">
+            <h2 id="s4-title"><a class="section-anchor" href="#s4" aria-label="Section 4, link to this section">§4</a> Galton's heights: the two regression lines</h2>
+            <p>
+              Galton recorded the heights of {{fig.galton.n}} adult children of 205 families together with the mid-parent height, the average of the
+              father's height and 1.08 times the mother's; the heights of daughters were multiplied by 1.08 in the same way, so that both sexes
+              are on the male scale. The heights are given in classes one inch wide, and the page reconstructs the {{fig.galton.n}} pairs from
+              Galton's cross-classification (<code>src/data/galton.js</code>). Table 1 gives the moments of the sample.
+            </p>
+            <figure class="table-figure" aria-labelledby="table1-caption">
+              <figcaption id="table1-caption">
+                <span class="table-figure__no">Table 1.</span>The moments of Galton's sample, heights in inches, divisor <span data-tex>n</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table1-caption"><!-- @figure id=moments --></div>
+            </figure>
+            <p>
+              The mid-parent height varies less than the height of a child (<span data-tex>s_x =</span> {{fig.galton.sdX}} against
+              <span data-tex>s_y =</span> {{fig.galton.sdY}} inches), because it is an average of two heights. The correlation is
+              <span data-tex>r =</span> {{fig.galton.r}}: positive, and moderate. Figure 1 shows the sample with the two regression lines.
+            </p>
+            <figure class="chart-figure chart-figure--cloud" aria-labelledby="fig1-title">
+              <div class="chart-figure__canvas"><!-- @figure id=galton --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig1-title">
+                  <span class="pplot__fig-no">Figure 1.</span>Galton's heights with the two regression lines
+                  <span class="pplot__provenance">Computed</span>
+                </p>
+                <p>
+                  The {{fig.galton.n}} pairs, each moved at random by up to {{fig.params.jitter}} inch within its one-inch class so that the
+                  pairs recorded in the same class do not overlap; the lines are computed from the recorded values. Solid: the regression of
+                  child on parent. Dotted: the regression of parent on child. Dashed: the diagonal <span data-tex>y = x</span>.
+                </p>
+              </figcaption>
+            </figure>
+            <p>Table 2 gives the two lines. Each is obtained from (5), the second with the roles of the variables exchanged.</p>
+            <figure class="table-figure" aria-labelledby="table2-caption">
+              <figcaption id="table2-caption">
+                <span class="table-figure__no">Table 2.</span>The two least-squares regression lines of Galton's sample.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table2-caption"><!-- @figure id=lines --></div>
+            </figure>
+            <h3 id="s4-1">4.1 Why there are two lines</h3>
+            <p>
+              The regression of <span data-tex>y</span> on <span data-tex>x</span> minimises vertical distances and predicts
+              <span data-tex>y</span> from <span data-tex>x</span>; the regression of <span data-tex>x</span> on <span data-tex>y</span>,
+              <span data-tex>x = a' + b' y</span>, minimises horizontal distances and predicts <span data-tex>x</span> from
+              <span data-tex>y</span>. They answer different questions, and they are different lines. Drawn in the same plane, the second has
+              slope <span data-tex>1/b' =</span> {{fig.galton.inverse}}, whereas the first has slope <span data-tex>b =</span> {{fig.galton.b}}.
+              The only point the two lines always share is the point of the means, (<span data-tex>\bar{x}, \bar{y}</span>) =
+              ({{fig.galton.meanX}}, {{fig.galton.meanY}}), because each of them passes through it by the first normal equation.
+            </p>
+            <h3 id="s4-2">4.2 Regression towards the mean</h3>
+            <p>
+              The slope of child on parent, {{fig.galton.b}}, is well below 1. Parents of mid-parent height {{fig.galton.tall}} inches, that is,
+              {{fig.galton.aboveParent}} inches above the mean, are predicted to have children of height {{fig.galton.predChild}} inches, only
+              {{fig.galton.aboveChild}} inches above the mean of the children. Galton called this <i>regression towards mediocrity</i>, and the
+              word stayed with the method. The effect is not a biological drift of the population towards the mean: the regression of parent on
+              child shows it in the opposite direction, since children of height {{fig.galton.tall}} inches are predicted to have a mid-parent
+              height of {{fig.galton.predParent}} inches. It follows from <span data-tex>|r| \lt 1</span> alone, as §3 showed, and it appears in
+              every imperfect correlation. Reading it as a causal effect is the <i>regression fallacy</i>.
+            </p>
+          </section>
+
+          <!-- ===================================================== §5 -->
+          <section class="hw-section" id="s5" aria-labelledby="s5-title">
+            <h2 id="s5-title"><a class="section-anchor" href="#s5" aria-label="Section 5, link to this section">§5</a> r as the geometric mean of the slopes</h2>
+            <p>
+              By (5) applied in both directions, the two regression coefficients are <span data-tex>b = S_{xy}/S_{xx}</span> and
+              <span data-tex>b' = S_{xy}/S_{yy}</span>. Their product is
+            </p>
+            <div class="equation" id="eq-7">
+              <div data-tex-display>b\,b' = \frac{S_{xy}^2}{S_{xx}\,S_{yy}} = r^2.</div>
+              <span class="equation__no">(7)</span>
+            </div>
+            <p>
+              The slopes <span data-tex>b</span> and <span data-tex>b'</span> and the coefficient <span data-tex>r</span> all have the sign of
+              <span data-tex>S_{xy}</span>, since the denominators are positive. Hence <span data-tex>b\,b' \ge 0</span>, and
+            </p>
+            <div class="equation" id="eq-8">
+              <div data-tex-display>r = \operatorname{sign}(S_{xy})\,\sqrt{b\,b'}:</div>
+              <span class="equation__no">(8)</span>
+            </div>
+            <p>
+              the correlation coefficient is the geometric mean of the two regression coefficients, taken with their common sign. For Galton's
+              data, <span data-tex>b\,b' =</span> {{fig.galton.b}} × {{fig.galton.bPrime}} = {{fig.galton.product}}, whose square root is
+              {{fig.galton.sqrt}}, the value of <span data-tex>r</span> in Table 1. Table 3 repeats the verification on all
+              {{fig.verify.count}} samples of the page: positive and negative associations, strong and weak, linear and curved. The largest
+              difference between the two sides of (8) is {{fig.verify.maxDiff}}, the rounding error of double-precision arithmetic.
+            </p>
+            <figure class="table-figure" aria-labelledby="table3-caption">
+              <figcaption id="table3-caption">
+                <span class="table-figure__no">Table 3.</span>The two regression coefficients, their signed geometric mean and the correlation
+                coefficient, for every sample of the page.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table3-caption"><!-- @figure id=verification --></div>
+            </figure>
+            <h3 id="s5-1">5.1 What the angle between the lines says</h3>
+            <p>
+              In standard units both slopes become <span data-tex>r</span>: the lines are <span data-tex>z_y = r\,z_x</span> and
+              <span data-tex>z_x = r\,z_y</span>, the second with slope <span data-tex>1/r</span> when drawn in the
+              <span data-tex>(z_x, z_y)</span> plane. In the original units, the acute angle <span data-tex>\theta</span> between them satisfies
+            </p>
+            <div class="equation" id="eq-9">
+              <div data-tex-display>\tan\theta = \frac{1 - r^2}{|r|}\;\frac{s_x s_y}{s_x^2 + s_y^2}.</div>
+              <span class="equation__no">(9)</span>
+            </div>
+            <p>
+              The lines coincide if and only if <span data-tex>r^2 = 1</span>, when every point lies on one line and predicting
+              <span data-tex>y</span> from <span data-tex>x</span> or <span data-tex>x</span> from <span data-tex>y</span> is the same thing.
+              They are perpendicular, one horizontal and one vertical, if and only if <span data-tex>r = 0</span>: then neither variable
+              helps to predict the other linearly, and each line is the mean of its own variable. Between these extremes, the angle closes as
+              the correlation strengthens, as Figure 2 shows.
+            </p>
+            <figure class="chart-figure chart-figure--cloud" aria-labelledby="fig2-title">
+              <div class="chart-figure__canvas"><!-- @figure id=standardised --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig2-title">
+                  <span class="pplot__fig-no">Figure 2.</span>The two regression lines in standard units, for three correlations
+                  <span class="pplot__provenance">Computed</span><span class="pplot__simulated">Simulated</span>
+                </p>
+                <p>
+                  {{fig.params.panelSize}} pairs from a bivariate normal law for each panel, standardised. Solid: <span data-tex>y</span> on
+                  <span data-tex>x</span>, slope <span data-tex>r</span>. Dotted: <span data-tex>x</span> on <span data-tex>y</span>, slope
+                  <span data-tex>1/r</span>. The lines close on each other as <span data-tex>|r|</span> approaches 1.
+                </p>
+              </figcaption>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §6 -->
+          <section class="hw-section" id="s6" aria-labelledby="s6-title">
+            <h2 id="s6-title"><a class="section-anchor" href="#s6" aria-label="Section 6, link to this section">§6</a> What r measures, and what it does not</h2>
+            <h3 id="s6-1">6.1 The share of variance explained</h3>
+            <p>
+              Because the residuals of the least-squares line have mean zero and are uncorrelated with the fitted values, the total sum of
+              squares of <span data-tex>y</span> splits into two parts, and the share of the explained part is the square of the correlation:
+            </p>
+            <div class="equation" id="eq-10">
+              <div data-tex-display>
+                \begin{gathered}
+                \sum (y_i - \bar{y})^2 = \sum (\hat{y}_i - \bar{y})^2 + \sum (y_i - \hat{y}_i)^2, \\
+                \frac{\sum (\hat{y}_i - \bar{y})^2}{\sum (y_i - \bar{y})^2} = \frac{\hat{b}^2 S_{xx}}{S_{yy}} = r^2.
+                \end{gathered}
+              </div>
+              <span class="equation__no">(10)</span>
+            </div>
+            <p>
+              For Galton's data <span data-tex>r^2 =</span> {{fig.galton.r2}} (Table 4): the regression line on the mid-parent height accounts
+              for {{fig.galton.r2pct}}% of the variance of the children's heights, and the rest is the spread of children around the line.
+              A correlation of {{fig.galton.r}} sounds substantial, and the explained share shows how much variation it leaves unexplained.
+            </p>
+            <figure class="table-figure" aria-labelledby="table4-caption">
+              <figcaption id="table4-caption">
+                <span class="table-figure__no">Table 4.</span>The decomposition of the sum of squares of the children's heights by the regression
+                on the mid-parent height.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table4-caption"><!-- @figure id=decomposition --></div>
+            </figure>
+            <h3 id="s6-2">6.2 The same r, different data</h3>
+            <p>
+              The coefficient summarises a cloud of points in a single number, and it can only describe the part of the association that a
+              straight line describes. Anscombe (1973) built four samples of eleven pairs that share their means, their variances, their
+              correlation <span data-tex>r =</span> {{fig.anscombe.r}} and their regression line
+              <span data-tex>\hat{y} =</span> {{fig.anscombe.a}} + {{fig.anscombe.b}} <span data-tex>x</span> (Table 3). Figure 3 shows how
+              different they are.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig3-title">
+              <div class="chart-figure__canvas"><!-- @figure id=anscombe --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig3-title">
+                  <span class="pplot__fig-no">Figure 3.</span>Anscombe's quartet with the common regression line
+                  <span class="pplot__provenance">Computed</span>
+                </p>
+                <p>
+                  Four samples of eleven pairs with the same correlation and the same least-squares line. Only the first is described well by
+                  them.
+                </p>
+              </figcaption>
+            </figure>
+            <ul>
+              <li>Data set I is what the summary suggests: a linear trend with scatter.</li>
+              <li>
+                Data set II is an exact curve. The relation is perfect but not linear, and <span data-tex>r</span> understates it.
+              </li>
+              <li>
+                Data set III is an exact line with one outlier, which pulls <span data-tex>r</span> down from 1. Spearman's rank correlation,
+                which is Pearson's <span data-tex>r</span> computed on the ranks, is {{fig.anscombe.spearman.III}} for it and resists the
+                outlier.
+              </li>
+              <li>
+                Data set IV has no association at all among ten of its points, which share the same <span data-tex>x</span>; one point of high
+                leverage creates the whole correlation.
+              </li>
+            </ul>
+            <p>
+              Three lessons follow. The correlation coefficient measures <i>linear</i> association only; it is sensitive to single points; and
+              it should never be reported without a look at the scatter plot. A fourth lesson is not visible in any plot: a correlation, however
+              strong, does not by itself establish that one variable causes the other, since both may depend on a third variable, or the
+              association may be a feature of how the sample was selected (homework 6 made the same distinction for contingency tables).
+            </p>
+          </section>
+
+          <!-- ===================================================== §7 -->
+          <section class="hw-section" id="s7" aria-labelledby="s7-title">
+            <h2 id="s7-title"><a class="section-anchor" href="#s7" aria-label="Section 7, link to this section">§7</a> Independence implies uncorrelation</h2>
+            <p>
+              Two random variables are <i>independent</i> if <span data-tex>P(X \in A,\, Y \in B) = P(X \in A)\,P(Y \in B)</span> for all
+              Borel sets <span data-tex>A</span> and <span data-tex>B</span>; they are <i>uncorrelated</i> if
+              <span data-tex>\operatorname{Cov}(X, Y) = 0</span>.
+            </p>
+            <p>
+              <strong>Proposition.</strong> If <span data-tex>X</span> and <span data-tex>Y</span> are independent and
+              <span data-tex>E|X| \lt \infty</span>, <span data-tex>E|Y| \lt \infty</span>, then <span data-tex>E|XY| \lt \infty</span> and
+            </p>
+            <div class="equation" id="eq-11">
+              <div data-tex-display>E[XY] = E[X]\,E[Y].</div>
+              <span class="equation__no">(11)</span>
+            </div>
+            <p>
+              Consequently <span data-tex>\operatorname{Cov}(X, Y) = E[XY] - E[X]E[Y] = 0</span>, and, when the variances are finite and
+              positive, <span data-tex>\rho = 0</span>: independent variables are uncorrelated.
+            </p>
+            <h3 id="s7-1">7.1 Proof for discrete variables</h3>
+            <p>
+              Let <span data-tex>X</span> take the values <span data-tex>x_i</span> and <span data-tex>Y</span> the values
+              <span data-tex>y_j</span>. Independence means that the joint probabilities factorise,
+              <span data-tex>p(x_i, y_j) = p_X(x_i)\,p_Y(y_j)</span>. Then
+            </p>
+            <div class="equation" id="eq-12">
+              <div data-tex-display>
+                E[XY] = \sum_i \sum_j x_i y_j\, p_X(x_i)\, p_Y(y_j) = \Bigl(\sum_i x_i\, p_X(x_i)\Bigr)\Bigl(\sum_j y_j\, p_Y(y_j)\Bigr) = E[X]\,E[Y].
+              </div>
+              <span class="equation__no">(12)</span>
+            </div>
+            <p>
+              The same computation with <span data-tex>|x_i|\,|y_j|</span> in place of <span data-tex>x_i y_j</span> gives
+              <span data-tex>E|XY| = E|X|\,E|Y| \lt \infty</span>; the double series converges absolutely, and this is what allows it to be
+              split into a product of two sums. ∎
+            </p>
+            <h3 id="s7-2">7.2 Proof for continuous variables</h3>
+            <p>
+              If <span data-tex>(X, Y)</span> has a density, independence means <span data-tex>f(x, y) = f_X(x)\,f_Y(y)</span>, and by the
+              theorem of Fubini and Tonelli, first applied to <span data-tex>|xy|</span> to establish integrability,
+            </p>
+            <div class="equation" id="eq-13">
+              <div data-tex-display>
+                E[XY] = \iint x y\, f_X(x)\, f_Y(y)\, dx\, dy = \int x f_X(x)\, dx \int y f_Y(y)\, dy = E[X]\,E[Y]. \qquad\blacksquare
+              </div>
+              <span class="equation__no">(13)</span>
+            </div>
+            <h3 id="s7-3">7.3 Proof in general</h3>
+            <p>
+              Without assuming a density or a discrete law, the proof climbs the ladder of the Lebesgue integral (homework 5). For indicators,
+              <span data-tex>E[\mathbf{1}_A(X)\,\mathbf{1}_B(Y)] = P(X \in A, Y \in B) = P(X \in A)P(Y \in B)</span>, which is (11) by the
+              definition of independence. By linearity, (11) holds for simple functions of <span data-tex>X</span> and of
+              <span data-tex>Y</span>. For <span data-tex>X, Y \ge 0</span>, take simple functions <span data-tex>X_k \uparrow X</span> and
+              <span data-tex>Y_k \uparrow Y</span>, each a function of its own variable; then <span data-tex>X_k Y_k \uparrow XY</span>, and the
+              monotone convergence theorem carries (11) to the limit. Finally, <span data-tex>X = X^+ - X^-</span> and
+              <span data-tex>Y = Y^+ - Y^-</span>, where the parts of <span data-tex>X</span> are functions of <span data-tex>X</span> and hence
+              independent of the parts of <span data-tex>Y</span>; expanding the product and applying the non-negative case to each of the four
+              terms gives (11). ∎
+            </p>
+            <h3 id="s7-4">7.4 What the proof shows</h3>
+            <p>
+              The proof uses nothing about <span data-tex>X</span> and <span data-tex>Y</span> except that they are independent, and functions
+              of independent variables are independent. It therefore proves more: <span data-tex>\operatorname{Cov}\bigl(f(X), g(Y)\bigr) = 0</span>
+              for all functions <span data-tex>f</span> and <span data-tex>g</span> for which the expectations exist. Conversely, if this holds
+              for all indicators <span data-tex>f = \mathbf{1}_A</span>, <span data-tex>g = \mathbf{1}_B</span>, the variables are independent.
+              Independence is the absence of correlation between <i>every</i> pair of transformations; uncorrelation is the absence of
+              correlation between one pair, the identities.
+            </p>
+            <p>
+              The statement has an exact counterpart in a sample. If the empirical joint frequencies of the pairs factorise into the product of
+              their marginal frequencies, as the expected frequencies of homework 6 do by construction, computation (12) with frequencies in
+              place of probabilities gives <span data-tex>s_{xy} = 0</span>: a sample whose contingency table shows exact independence has
+              exactly zero sample correlation.
+            </p>
+          </section>
+
+          <!-- ===================================================== §8 -->
+          <section class="hw-section" id="s8" aria-labelledby="s8-title">
+            <h2 id="s8-title"><a class="section-anchor" href="#s8" aria-label="Section 8, link to this section">§8</a> The converse, and r under independence</h2>
+            <h3 id="s8-1">8.1 Uncorrelated variables need not be independent</h3>
+            <p>
+              Let <span data-tex>X</span> be uniform on <span data-tex>\{-1, 0, 1\}</span> and <span data-tex>Y = X^2</span>. Then
+              <span data-tex>E[X] = 0</span> and <span data-tex>E[XY] = E[X^3] = 0</span>, so <span data-tex>\operatorname{Cov}(X, Y) =</span>
+              {{fig.counter.cov}}. Yet <span data-tex>Y</span> is a function of <span data-tex>X</span>: knowing <span data-tex>X</span>
+              determines <span data-tex>Y</span>. Table 5 shows that the joint law does not factorise:
+              <span data-tex>P(X = 0, Y = 0) = 1/3</span>, whereas <span data-tex>P(X = 0)\,P(Y = 0) = 1/9</span>.
+            </p>
+            <figure class="table-figure" aria-labelledby="table5-caption">
+              <figcaption id="table5-caption">
+                <span class="table-figure__no">Table 5.</span>The joint law of <span data-tex>X</span>, uniform on
+                <span data-tex>\{-1, 0, 1\}</span>, and <span data-tex>Y = X^2</span>, against the product of its margins. The covariance is
+                zero; the variables are dependent.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table5-caption"><!-- @figure id=counterexample --></div>
+            </figure>
+            <p>
+              The same holds for any <span data-tex>X</span> symmetric about zero with a finite third moment, since
+              <span data-tex>\operatorname{Cov}(X, X^2) = E[X^3] = 0</span>. Figure 4 draws a sample of {{fig.parabola.n}} pairs with
+              <span data-tex>X</span> uniform on <span data-tex>(-1, 1)</span>: the dependence is perfect and plainly visible, and the sample
+              correlation is {{fig.parabola.r}}. The regression line is almost horizontal because the best <i>straight</i> line through a
+              symmetric parabola is flat.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig4-title">
+              <div class="chart-figure__canvas"><!-- @figure id=parabola --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig4-title">
+                  <span class="pplot__fig-no">Figure 4.</span>A perfect dependence with almost zero correlation
+                  <span class="pplot__provenance">Computed</span><span class="pplot__simulated">Simulated</span>
+                </p>
+                <p>
+                  {{fig.parabola.n}} pairs <span data-tex>(X, X^2)</span>, <span data-tex>X</span> uniform on <span data-tex>(-1, 1)</span>,
+                  with the regression line of <span data-tex>Y</span> on <span data-tex>X</span>.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              There is one important case in which the converse holds: if <span data-tex>(X, Y)</span> is <i>jointly</i> normal, its density
+              depends on the variables only through the means, the variances and <span data-tex>\rho</span>, and with
+              <span data-tex>\rho = 0</span> it factorises into the product of the two marginal densities. Normal margins alone are not enough:
+              with <span data-tex>X</span> standard normal and <span data-tex>S = \pm 1</span> an independent fair sign,
+              <span data-tex>Y = SX</span> is standard normal and uncorrelated with <span data-tex>X</span>, yet <span data-tex>|Y| = |X|</span>.
+            </p>
+            <h3 id="s8-2">8.2 The sample correlation of independent variables</h3>
+            <p>
+              Independence makes the <i>population</i> correlation zero; it does not make the sample correlation zero. For independent normal
+              pairs, <span data-tex>r</span> is centred at 0 with variance exactly <span data-tex>1/(n-1)</span>. The factor is the one
+              homework 7 traced to the additivity of variance: <span data-tex>r</span> is a normalised average of the
+              <span data-tex>n</span> products <span data-tex>(x_i - \bar{x})(y_i - \bar{y})</span>, and their independence makes its spread
+              shrink as <span data-tex>1/\sqrt{n}</span>. Table 6 confirms it with {{fig.null.replicates}} simulated samples for each
+              <span data-tex>n</span>.
+            </p>
+            <figure class="table-figure" aria-labelledby="table6-caption">
+              <figcaption id="table6-caption">
+                <span class="table-figure__no">Table 6.</span>The sampling law of <span data-tex>r</span> for independent standard normal
+                pairs, {{fig.null.replicates}} simulated samples for each <span data-tex>n</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table6-caption"><!-- @figure id=nullLaw --></div>
+            </figure>
+            <p>
+              At <span data-tex>n = 100</span> the simulated standard deviation is {{fig.null.sd100}}, against the exact
+              {{fig.null.theory100}}. The rule <span data-tex>|r| \gt 1.96/\sqrt{n-1}</span> rejects independence in about 5% of independent
+              samples once <span data-tex>n</span> is moderate ({{fig.null.beyond1000}} at <span data-tex>n = 1{,}000</span>); for
+              <span data-tex>n = 10</span> it rejects {{fig.null.beyond10}}, because <span data-tex>r</span> is confined to
+              <span data-tex>[-1, 1]</span> and its tails are lighter than normal (the exact test uses
+              <span data-tex>t = r\sqrt{(n-2)/(1-r^2)}</span> with <span data-tex>n - 2</span> degrees of freedom). For Galton's data,
+              <span data-tex>r\sqrt{n - 1} =</span> {{fig.null.galtonZ}}: a sample correlation of {{fig.galton.r}} with
+              {{fig.galton.n}} pairs lies {{fig.null.galtonZ}} standard deviations away from what independence would produce, and the heights of parents and
+              children are, beyond any reasonable doubt, dependent.
+            </p>
+          </section>
+
+          <!-- ===================================================== §9 -->
+          <section class="hw-section" id="s9" aria-labelledby="s9-title">
+            <h2 id="s9-title"><a class="section-anchor" href="#s9" aria-label="Section 9, link to this section">§9</a> Conclusion</h2>
+            <p>
+              The correlation coefficient and the regression line are two readings of the same centred sum
+              <span data-tex>S_{xy}</span>. Correlation divides it by both spreads and describes the two variables symmetrically; regression
+              divides it by the spread of the predictor, <span data-tex>\hat{b} = S_{xy}/S_{xx}</span>, and the line passes through the point
+              of the means, <span data-tex>\hat{a} = \bar{y} - \hat{b}\bar{x}</span>, which identity (6) shows to be the unique least-squares
+              solution. Exchanging the roles of the variables gives a second line, and the two slopes multiply to <span data-tex>r^2</span>, so
+              that <span data-tex>r</span> is their geometric mean with their common sign: Galton's {{fig.galton.n}} heights give
+              {{fig.galton.b}} and {{fig.galton.bPrime}}, whose geometric mean is <span data-tex>r =</span> {{fig.galton.r}}, and the identity
+              holds to rounding error on all nine samples of Table 3. Since <span data-tex>|r| \lt 1</span>, both lines regress towards the
+              mean, and <span data-tex>r^2</span> is the share of variance a line explains. Independence implies
+              <span data-tex>E[XY] = E[X]E[Y]</span>, hence uncorrelation, by a proof that factorises the joint law; the converse fails, as
+              <span data-tex>Y = X^2</span> shows, except for jointly normal variables. Correlation measures linear association, and it measures
+              neither dependence in general nor causation.
+            </p>
+          </section>
+
+          <!-- ===================================================== References -->
+          <section class="hw-section references" id="references" aria-labelledby="references-title">
+            <h2 id="references-title"><a class="section-anchor" href="#references" aria-label="References, link to this section">Ref.</a> References</h2>
+            <ol>
+              <li>Anscombe, F. J. (1973). Graphs in statistical analysis. <cite>The American Statistician</cite>, 27(1), 17–21.</li>
+              <li>Billingsley, P. (1995). <cite>Probability and Measure</cite> (3rd ed.). Wiley.</li>
+              <li>Casella, G., &amp; Berger, R. L. (2002). <cite>Statistical Inference</cite> (2nd ed.). Duxbury.</li>
+              <li>Freedman, D., Pisani, R., &amp; Purves, R. (2007). <cite>Statistics</cite> (4th ed.). W. W. Norton.</li>
+              <li>Friendly, M. (2021). <cite>HistData: Data sets from the history of statistics and data visualization</cite> (R package), data frame <code>Galton</code>.</li>
+              <li>Galton, F. (1886). Regression towards mediocrity in hereditary stature. <cite>Journal of the Anthropological Institute of Great Britain and Ireland</cite>, 15, 246–263.</li>
+              <li>Pearson, K. (1896). Mathematical contributions to the theory of evolution. III. Regression, heredity, and panmixia. <cite>Philosophical Transactions of the Royal Society A</cite>, 187, 253–318.</li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== Appendix -->
+          <section class="hw-section" id="appendix" aria-labelledby="appendix-title">
+            <h2 id="appendix-title"><a class="section-anchor" href="#appendix" aria-label="Appendix, link to this section">App.</a> Parameters</h2>
+            <figure class="table-figure" aria-labelledby="tableA1-caption">
+              <figcaption id="tableA1-caption">
+                <span class="table-figure__no">Table A1.</span>The parameters of the computation. Every number on the page follows from them.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="tableA1-caption"><!-- @figure id=parameters --></div>
+            </figure>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <!-- @include partials/site-footer.html -->
+  </body>
+</html>

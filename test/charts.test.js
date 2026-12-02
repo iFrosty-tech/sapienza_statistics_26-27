@@ -383,6 +383,24 @@ test('scatter draws each series, breaks connecting lines at gaps, and draws the 
   }
 });
 
+test('a scatter draws fitted lines with their labels, and nothing when no line is given', () => {
+  const base = { id: 'fl', title: 'T', desc: 'D', series: [{ key: 'a', points: [{ x: 1, y: 1 }, { x: 4, y: 3 }] }], xDomain: [0, 5], yDomain: [0, 5] };
+  const plain = renderScatter(base);
+  assert.equal(renderScatter({ ...base, lines: [] }), plain, 'an empty list of lines changes nothing');
+  assert.ok(!plain.includes('chart__fit'));
+  const svg = renderScatter({
+    ...base,
+    lines: [
+      { x1: 0, y1: 0.5, x2: 5, y2: 3.5, label: 'y on x' },
+      { x1: 0.2, y1: 0, x2: 4.8, y2: 5, label: 'x on y', dash: '7 4' },
+    ],
+  });
+  assert.equal(count(svg, 'class="chart__fit chart__fit--0"'), 1);
+  assert.equal(count(svg, 'class="chart__fit chart__fit--1"'), 1);
+  assert.ok(svg.includes('stroke-dasharray="7 4"'));
+  assert.ok(svg.includes('>y on x<') && svg.includes('>x on y<'));
+});
+
 test('a square scatter has a square plot area', () => {
   const svg = renderScatter({ id: 'sq', title: 'T', desc: 'D', series: [{ key: 'a', points: [{ x: 1, y: 1 }] }], xDomain: [0, 10], yDomain: [0, 10], square: true, width: 500, height: 300 });
   const [, , w, h] = frameOf(svg);

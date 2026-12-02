@@ -1,0 +1,40 @@
+/*
+ * Homework 8: the fitted regression lines drawn over a scatter, and the dense clouds of Figures 1 and 2.
+ * Ink for the lines (they are computed), plot red for the observed and simulated points.
+ */
+
+.chart__fit {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+
+.chart__fit-label {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* Hundreds of points: without the paper ring and slightly translucent, overlaps read as density. */
+.chart-figure--cloud .chart__point {
+  stroke: none;
+  opacity: 0.5;
+}
+
+@media print {
+  .chart-figure--cloud .chart__point {
+    opacity: 1;
+  }
+}
+
+/* Table 3: the names of the samples stay on one line, so that the numeric columns keep their width. */
+.data-table--regression th.is-nowrap {
+  white-space: nowrap;
+}
+
+/* Tables 3 and 6 are numeric columns of one size: the gutter is narrower than the compact default. */
+.data-table.data-table--regression :is(td, th) {
+  padding-inline: 0.375rem;
+}
