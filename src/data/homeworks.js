@@ -133,4 +133,15 @@ export default [
     published: '2026-12-02',
     status: 'published',
   },
+  {
+    number: 11,
+    label: 'Homework 9',
+    shortLabel: '9',
+    title: 'The Poisson process, and the coefficient of determination of the regression parabola',
+    abstract:
+      'A Poisson process of rate λ is simulated from its counts alone, by a Poisson number of sorted uniform points, and the empirical distributions of its arrival and interarrival times are compared with the exponential and Erlang laws, which are proved from the definition through the identity {T_k ≤ t} = {N(t) ≥ k} and the joint density of the arrival times; 100,000 simulated waits lie at a Kolmogorov–Smirnov distance of 0.003 from the exponential law, and a Bernoulli process with slots of width h approaches the Poisson process at the exact distance 1 − exp(−λh). The regression exercise of homework 8 is then repeated with a parabola. On Galton’s heights it adds 0.4 points of R², a curvature significant at 5% and negligible in size. R² of any least-squares fit with a constant is the squared correlation between the data and the fitted values, and the parabola’s coefficient equals the squared Pearson coefficient if and only if the residuals of the line are uncorrelated with x², the points are collinear or x takes two values; otherwise it exceeds it by the share given by the partial correlation of y and x² given x, on average 1/(n − 2) of the unexplained variation when the true regression is a line.',
+    topics: ['Poisson process', 'Exponential and Erlang laws', 'Kolmogorov–Smirnov test', 'Polynomial regression', 'Coefficient of determination'],
+    published: '2026-12-08',
+    status: 'published',
+  },
 ];

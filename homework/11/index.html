@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head-meta.html -->
+    <title>{{hw.label}}: {{hw.title}} · {{site.course}} {{site.academicYear}} · {{site.author}}</title>
+    <meta name="description" content="{{hw.abstract}}" />
+    <script type="module" src="/src/hw11.js"></script>
+  </head>
+  <body class="page page--homework">
+    <!-- @include partials/site-header.html -->
+
+    <main id="main" class="sheet sheet--read">
+      <!-- @include partials/homework-header.html -->
+
+      <div class="read-layout">
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title" class="toc__title">Contents</h2>
+          <ol>
+            <li><a href="#s1"><span class="toc__sec">§1</span> Problem statement</a></li>
+            <li><a href="#s2"><span class="toc__sec">§2</span> Exercise 1: the Poisson process</a></li>
+            <li><a href="#s3"><span class="toc__sec">§3</span> The laws of the arrival and interarrival times</a></li>
+            <li><a href="#s4"><span class="toc__sec">§4</span> Simulating the process from its definition</a></li>
+            <li><a href="#s5"><span class="toc__sec">§5</span> Empirical against theoretical distributions</a></li>
+            <li><a href="#s6"><span class="toc__sec">§6</span> The Poisson process as a limit of Bernoulli trials</a></li>
+            <li><a href="#s7"><span class="toc__sec">§7</span> Exercise 2: the least-squares parabola</a></li>
+            <li><a href="#s8"><span class="toc__sec">§8</span> The coefficient of determination of a least-squares fit</a></li>
+            <li><a href="#s9"><span class="toc__sec">§9</span> Galton's heights fitted with a parabola</a></li>
+            <li><a href="#s10"><span class="toc__sec">§10</span> When R² is the square of r</a></li>
+            <li><a href="#s11"><span class="toc__sec">§11</span> Conclusion</a></li>
+            <li><a href="#references"><span class="toc__sec">Ref.</span> References</a></li>
+            <li><a href="#appendix"><span class="toc__sec">App.</span> Parameters</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <!-- ===================================================== §1 -->
+          <section class="hw-section" id="s1" aria-labelledby="s1-title">
+            <h2 id="s1-title"><a class="section-anchor" href="#s1" aria-label="Section 1, link to this section">§1</a> Problem statement</h2>
+            <p>The assignment consists of two exercises.</p>
+            <ol>
+              <li>
+                <strong>Exercise 1.</strong> Simulate a Poisson process with rate <span data-tex>\lambda</span>. Determine the empirical
+                distributions of the arrival times and of the interarrival times, compare them with the corresponding theoretical distributions,
+                and prove the theoretical results.
+              </li>
+              <li>
+                <strong>Exercise 2.</strong> Perform the regression exercise using a parabola instead of a straight line. Discuss the coefficient
+                of determination <span data-tex>R^2</span>, highlighting the differences from the linear case, and examine whether, and under what
+                conditions, it coincides with the square of the Pearson correlation coefficient.
+              </li>
+            </ol>
+            <p>
+              Sections 2 to 6 answer the first exercise. The process is defined by its counts (§2), the laws of the arrival and interarrival
+              times are derived from that definition alone (§3), and the process is then simulated in two ways that take nothing from those
+              laws (§4), so that the agreement of §5 is a test of the theory and not a restatement of the simulation. Section 6 obtains the
+              process as the limit of a sequence of Bernoulli trials. Sections 7 to 10 answer the second exercise, on the data of the regression
+              exercise of homework 8: Galton's table of the heights of {{fig.galton.n}} children and their parents, and Anscombe's quartet.
+              Every table, figure and number on the page is produced when the site is built, by <code>src/lib/poisson.js</code> and
+              <code>src/lib/polynomial-regression.js</code>, and nothing is typed in by hand.
+            </p>
+          </section>
+
+          <!-- ===================================================== §2 -->
+          <section class="hw-section" id="s2" aria-labelledby="s2-title">
+            <h2 id="s2-title"><a class="section-anchor" href="#s2" aria-label="Section 2, link to this section">§2</a> Exercise 1: the Poisson process</h2>
+            <p>
+              A counting process <span data-tex>\{N(t),\ t \ge 0\}</span> records the number of events, or <i>arrivals</i>, that occur in the time
+              interval <span data-tex>[0, t]</span>: its paths start at zero, are non-decreasing, take integer values, are continuous from the
+              right, and rise by one at each arrival. It is a <strong>Poisson process of rate</strong> <span data-tex>\lambda \gt 0</span> when
+            </p>
+            <ol>
+              <li><span data-tex>N(0) = 0</span>;</li>
+              <li>
+                it has <strong>independent increments</strong>: for <span data-tex>0 \le t_0 \lt t_1 \lt \dots \lt t_m</span>, the counts
+                <span data-tex>N(t_1) - N(t_0), \dots, N(t_m) - N(t_{m-1})</span> are independent;
+              </li>
+              <li>the number of arrivals in any interval of length <span data-tex>t</span> has the Poisson law of mean <span data-tex>\lambda t</span>:</li>
+            </ol>
+            <div class="equation" id="eq-1">
+              <div data-tex-display>
+                P\bigl(N(s + t) - N(s) = j\bigr) = e^{-\lambda t}\,\frac{(\lambda t)^j}{j!}, \qquad j = 0, 1, 2, \dots,\quad s, t \ge 0.
+              </div>
+              <span class="equation__no">(1)</span>
+            </div>
+            <p>
+              The law of the count depends on the length of the interval and not on its position: the increments are also
+              <i>stationary</i>, and <span data-tex>E[N(t)] = \operatorname{Var}[N(t)] = \lambda t</span>, so that <span data-tex>\lambda</span> is
+              the mean number of arrivals per unit of time. An equivalent definition replaces condition 3 by a statement about short intervals:
+              the increments are stationary and
+            </p>
+            <div class="equation" id="eq-2">
+              <div data-tex-display>
+                P\bigl(N(t + h) - N(t) = 1\bigr) = \lambda h + o(h), \qquad P\bigl(N(t + h) - N(t) \ge 2\bigr) = o(h), \qquad h \to 0.
+              </div>
+              <span class="equation__no">(2)</span>
+            </div>
+            <p>
+              In a short interval an arrival is rare, its probability is proportional to the length of the interval, and two arrivals are
+              negligible. The equivalence of (1) and (2) is the law of rare events: cutting <span data-tex>[0, t]</span> into
+              <span data-tex>m</span> pieces of length <span data-tex>h = t/m</span> makes <span data-tex>N(t)</span> the limit of a binomial
+              count of <span data-tex>m</span> trials of probability <span data-tex>\lambda t/m</span>, and the binomial law tends to the Poisson
+              law of mean <span data-tex>\lambda t</span> (Ross, 2019, §5.3). Section 6 simulates this limit.
+            </p>
+            <p>
+              The <strong>arrival times</strong> <span data-tex>T_1 \lt T_2 \lt \dots</span> are the instants of the arrivals,
+              <span data-tex>T_k = \inf\{t : N(t) \ge k\}</span>, and the <strong>interarrival times</strong> are the waits between them,
+              <span data-tex>W_k = T_k - T_{k-1}</span> with <span data-tex>T_0 = 0</span>, so that
+              <span data-tex>T_k = W_1 + \dots + W_k</span>. The two descriptions of the process, by counts and by times, are linked by the
+              identity of events
+            </p>
+            <div class="equation" id="eq-3">
+              <div data-tex-display>\{T_k \le t\} = \{N(t) \ge k\},</div>
+              <span class="equation__no">(3)</span>
+            </div>
+            <p>
+              since the <span data-tex>k</span>-th arrival has occurred by time <span data-tex>t</span> if and only if at least
+              <span data-tex>k</span> arrivals have occurred in <span data-tex>[0, t]</span>. The theoretical results to be proved are the
+              following.
+            </p>
+            <p>
+              <strong>Theorem.</strong> Let <span data-tex>N</span> be a Poisson process of rate <span data-tex>\lambda</span>. Then
+            </p>
+            <ol type="a">
+              <li>
+                the interarrival times <span data-tex>W_1, W_2, \dots</span> are independent and identically distributed, with the exponential law
+                of rate <span data-tex>\lambda</span>: <span data-tex>P(W_k \gt w) = e^{-\lambda w}</span>, density
+                <span data-tex>\lambda e^{-\lambda w}</span> for <span data-tex>w \gt 0</span>, mean <span data-tex>1/\lambda</span> and variance
+                <span data-tex>1/\lambda^2</span>;
+              </li>
+              <li>
+                the arrival time <span data-tex>T_k</span> has the Erlang law, the gamma law of shape <span data-tex>k</span> and rate
+                <span data-tex>\lambda</span>, with mean <span data-tex>k/\lambda</span>, variance <span data-tex>k/\lambda^2</span>, and
+              </li>
+            </ol>
+            <div class="equation" id="eq-4">
+              <div data-tex-display>
+                F_{T_k}(t) = 1 - \sum_{j=0}^{k-1} e^{-\lambda t}\,\frac{(\lambda t)^j}{j!},
+                \qquad
+                f_{T_k}(t) = \lambda e^{-\lambda t}\,\frac{(\lambda t)^{k-1}}{(k-1)!}, \qquad t \gt 0;
+              </div>
+              <span class="equation__no">(4)</span>
+            </div>
+            <ol type="a" start="3">
+              <li>
+                given <span data-tex>N(T) = n</span>, the arrival times in <span data-tex>[0, T]</span> are distributed as the order statistics of
+                <span data-tex>n</span> independent variables uniform on <span data-tex>[0, T]</span>.
+              </li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== §3 -->
+          <section class="hw-section" id="s3" aria-labelledby="s3-title">
+            <h2 id="s3-title"><a class="section-anchor" href="#s3" aria-label="Section 3, link to this section">§3</a> The laws of the arrival and interarrival times</h2>
+            <p>The proofs use only the definition (1) and the identity (3).</p>
+            <h3 id="s3-1">3.1 The first arrival is exponential</h3>
+            <p>
+              The first arrival comes after time <span data-tex>t</span> if and only if there is no arrival in <span data-tex>[0, t]</span>. By (1)
+              with <span data-tex>j = 0</span>,
+            </p>
+            <div class="equation" id="eq-5">
+              <div data-tex-display>P(T_1 \gt t) = P\bigl(N(t) = 0\bigr) = e^{-\lambda t}, \qquad t \ge 0,</div>
+              <span class="equation__no">(5)</span>
+            </div>
+            <p>
+              which is the survival function of the exponential law of rate <span data-tex>\lambda</span>. Its density is
+              <span data-tex>-\frac{d}{dt} e^{-\lambda t} = \lambda e^{-\lambda t}</span>, and
+              <span data-tex>E[T_1] = \int_0^\infty P(T_1 \gt t)\,dt = 1/\lambda</span>,
+              <span data-tex>E[T_1^2] = \int_0^\infty 2t\,P(T_1 \gt t)\,dt = 2/\lambda^2</span>, so
+              <span data-tex>\operatorname{Var}[T_1] = 1/\lambda^2</span>. ∎
+            </p>
+            <h3 id="s3-2">3.2 The k-th arrival is Erlang</h3>
+            <p>
+              By (3) and (1), <span data-tex>F_{T_k}(t) = P(N(t) \ge k) = 1 - \sum_{j=0}^{k-1} p_j(t)</span> with
+              <span data-tex>p_j(t) = e^{-\lambda t}(\lambda t)^j/j!</span>, which is the first half of (4). Each term is differentiable, and
+            </p>
+            <div class="equation" id="eq-6">
+              <div data-tex-display>
+                p_j'(t) = \lambda\,p_{j-1}(t) - \lambda\,p_j(t), \qquad j \ge 1,
+                \qquad
+                p_0'(t) = -\lambda\,p_0(t).
+              </div>
+              <span class="equation__no">(6)</span>
+            </div>
+            <p>
+              With the convention <span data-tex>p_{-1} = 0</span>, the density is a telescoping sum:
+            </p>
+            <div class="equation" id="eq-7">
+              <div data-tex-display>
+                f_{T_k}(t) = -\sum_{j=0}^{k-1} p_j'(t) = \lambda \sum_{j=0}^{k-1} \bigl(p_j(t) - p_{j-1}(t)\bigr) = \lambda\,p_{k-1}(t)
+                = \lambda e^{-\lambda t}\,\frac{(\lambda t)^{k-1}}{(k-1)!},
+              </div>
+              <span class="equation__no">(7)</span>
+            </div>
+            <p>
+              the second half of (4). It is the gamma density of shape <span data-tex>k</span> and rate <span data-tex>\lambda</span>, and the
+              integrals <span data-tex>\int_0^\infty t^{m} \lambda^k t^{k-1} e^{-\lambda t}\,dt/(k-1)! = (k + m - 1)!/\bigl((k-1)!\,\lambda^m\bigr)</span>
+              give <span data-tex>E[T_k] = k/\lambda</span> and <span data-tex>E[T_k^2] = k(k+1)/\lambda^2</span>, hence
+              <span data-tex>\operatorname{Var}[T_k] = k/\lambda^2</span>. For <span data-tex>k = 1</span> the result is (5) again. ∎
+            </p>
+            <h3 id="s3-3">3.3 The interarrival times are independent and exponential</h3>
+            <p>
+              Fix <span data-tex>n</span> and <span data-tex>0 \lt t_1 \lt t_2 \lt \dots \lt t_n</span>, and take <span data-tex>h \gt 0</span>
+              smaller than every gap <span data-tex>t_{i+1} - t_i</span>. The event that each <span data-tex>T_i</span> falls in
+              <span data-tex>(t_i, t_i + h]</span> is, up to an event of probability <span data-tex>o(h^n)</span> (two arrivals in one short
+              interval), the event that there is no arrival in <span data-tex>(0, t_1]</span>, in the intervals
+              <span data-tex>(t_i + h, t_{i+1}]</span> and exactly one in each <span data-tex>(t_i, t_i + h]</span>. These
+              <span data-tex>2n</span> intervals are disjoint, so by condition 2 their counts are independent, and by (1) the probability is
+            </p>
+            <div class="equation" id="eq-8">
+              <div data-tex-display>
+                e^{-\lambda\,(t_n - (n-1)h)} \cdot \bigl(\lambda h\,e^{-\lambda h}\bigr)^n + o(h^n) = \lambda^n e^{-\lambda (t_n + h)}\,h^n + o(h^n),
+              </div>
+              <span class="equation__no">(8)</span>
+            </div>
+            <p>
+              because the empty intervals have total length <span data-tex>t_n - (n-1)h</span>. Dividing by <span data-tex>h^n</span> and letting
+              <span data-tex>h \to 0</span> gives the joint density of the first <span data-tex>n</span> arrival times:
+            </p>
+            <div class="equation" id="eq-9">
+              <div data-tex-display>f_{T_1, \dots, T_n}(t_1, \dots, t_n) = \lambda^n e^{-\lambda t_n}, \qquad 0 \lt t_1 \lt \dots \lt t_n.</div>
+              <span class="equation__no">(9)</span>
+            </div>
+            <p>
+              The interarrival times are the linear transformation <span data-tex>w_1 = t_1</span>,
+              <span data-tex>w_i = t_i - t_{i-1}</span>, whose matrix is lower triangular with ones on the diagonal; its Jacobian is 1, it maps
+              the region <span data-tex>0 \lt t_1 \lt \dots \lt t_n</span> onto <span data-tex>w_1, \dots, w_n \gt 0</span>, and
+              <span data-tex>t_n = w_1 + \dots + w_n</span>. Therefore
+            </p>
+            <div class="equation" id="eq-10">
+              <div data-tex-display>
+                f_{W_1, \dots, W_n}(w_1, \dots, w_n) = \lambda^n e^{-\lambda (w_1 + \dots + w_n)} = \prod_{i=1}^{n} \lambda e^{-\lambda w_i}, \qquad w_i \gt 0.
+              </div>
+              <span class="equation__no">(10)</span>
+            </div>
+            <p>
+              The joint density is the product of <span data-tex>n</span> exponential densities of rate <span data-tex>\lambda</span>: the
+              interarrival times are independent and each is exponential. ∎ Two consequences check the results against each other. Integrating
+              (9) over <span data-tex>t_1 \lt \dots \lt t_{n-1} \lt t_n</span>, a region of volume <span data-tex>t_n^{n-1}/(n-1)!</span>, gives
+              back the Erlang density (7) of <span data-tex>T_n</span>; and the moment generating function of a sum of <span data-tex>k</span>
+              independent exponential variables, <span data-tex>\bigl(\lambda/(\lambda - s)\bigr)^k</span> for <span data-tex>s \lt \lambda</span>,
+              is that of the gamma law of shape <span data-tex>k</span>.
+            </p>
+            <h3 id="s3-4">3.4 Memorylessness: the process starts afresh</h3>
+            <p>
+              The exponential law is the only continuous law without memory: <span data-tex>P(W \gt s + t \mid W \gt s) = e^{-\lambda (s+t)}/e^{-\lambda s} = e^{-\lambda t} = P(W \gt t)</span>.
+              A customer who has waited <span data-tex>s</span> minutes for the next arrival faces the same law of the remaining wait as one who
+              has just arrived. This is the content of (10) in words: by independent and stationary increments, the process observed from any
+              arrival onwards is again a Poisson process of rate <span data-tex>\lambda</span>, independent of the past.
+            </p>
+            <h3 id="s3-5">3.5 Given their number, the arrivals are uniform</h3>
+            <p>
+              Fix <span data-tex>T</span>, a partition of <span data-tex>[0, T]</span> into intervals <span data-tex>A_1, \dots, A_m</span> of
+              lengths <span data-tex>\ell_1, \dots, \ell_m</span>, and counts <span data-tex>n_1 + \dots + n_m = n</span>. By conditions 2 and 3
+              the counts <span data-tex>N(A_i)</span> are independent Poisson variables of means <span data-tex>\lambda \ell_i</span>, so
+            </p>
+            <div class="equation" id="eq-11">
+              <div data-tex-display>
+                P\bigl(N(A_1) = n_1, \dots, N(A_m) = n_m \mid N(T) = n\bigr)
+                = \frac{\prod_i e^{-\lambda \ell_i} (\lambda \ell_i)^{n_i}/n_i!}{e^{-\lambda T} (\lambda T)^n / n!}
+                = \frac{n!}{n_1! \cdots n_m!} \prod_{i=1}^{m} \Bigl(\frac{\ell_i}{T}\Bigr)^{n_i}.
+              </div>
+              <span class="equation__no">(11)</span>
+            </div>
+            <p>
+              The right-hand side is the multinomial law with which <span data-tex>n</span> independent points, uniform on
+              <span data-tex>[0, T]</span>, fall into the intervals <span data-tex>A_i</span>. Since the joint law of the counts in every finite
+              partition determines the law of a finite set of points, the <span data-tex>n</span> arrivals are, given
+              <span data-tex>N(T) = n</span>, a sample of <span data-tex>n</span> uniform points, and the arrival times are its order statistics,
+              which is part (c) of the theorem. ∎ The proof uses only the counts, and not (10); the simulation of the next section rests on it.
+            </p>
+          </section>
+
+          <!-- ===================================================== §4 -->
+          <section class="hw-section" id="s4" aria-labelledby="s4-title">
+            <h2 id="s4-title"><a class="section-anchor" href="#s4" aria-label="Section 4, link to this section">§4</a> Simulating the process from its definition</h2>
+            <p>
+              The most common simulation of a Poisson process adds independent exponential waits, <span data-tex>T_k = W_1 + \dots + W_k</span>.
+              It is correct, but it assumes part (a) of the theorem, and a comparison of its interarrival times with the exponential law would
+              only check the random number generator. The page therefore simulates the process from its counts, by the result of §3.5:
+            </p>
+            <ol>
+              <li>
+                draw the number of arrivals in <span data-tex>[0, T]</span>, <span data-tex>N(T) \sim \text{Poisson}(\lambda T)</span>, by
+                inversion of its distribution function;
+              </li>
+              <li>draw <span data-tex>N(T)</span> independent points uniform on <span data-tex>[0, T]</span>, and sort them.</li>
+            </ol>
+            <p>
+              The sorted points are the arrival times <span data-tex>T_1 \lt T_2 \lt \dots</span>; no exponential and no gamma law appears in the
+              program (<code>simulateByCounts</code>). The rate is <span data-tex>\lambda =</span> {{fig.params.rate}} arrivals per unit of time,
+              and {{fig.params.paths}} independent paths are simulated on the interval from 0 to <span data-tex>T =</span> {{fig.params.horizon}}, where
+              <span data-tex>N(T)</span> has mean {{fig.params.mean}}. The horizon is long on purpose. Only arrivals inside
+              <span data-tex>[0, T]</span> are observed, and the wait that straddles <span data-tex>T</span> is cut short; moreover the interval
+              between the arrivals that surround a fixed time is not a typical interarrival time but a longer one, of mean close to
+              <span data-tex>2/\lambda</span> (the inspection paradox). The analysis therefore uses the first {{fig.params.gapsPerPath}} arrivals
+              of each path, which all fall well before <span data-tex>T</span> (the program refuses a path with fewer), and never the last,
+              incomplete wait. Figure 1 shows five paths.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig1-title">
+              <div class="chart-figure__canvas"><!-- @figure id=paths --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig1-title">
+                  <span class="pplot__fig-no">Figure 1.</span>Five paths of a Poisson process of rate {{fig.params.rate}}
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Each staircase is one path of <span data-tex>N(t)</span>, continuous from the right, rising by one at each arrival (point).
+                  Dashed: the mean <span data-tex>E[N(t)] = \lambda t</span>. The paths spread around the mean, with a standard deviation
+                  <span data-tex>\sqrt{\lambda t}</span> that grows with <span data-tex>t</span>.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              A first check concerns the counts themselves. In the counts construction only <span data-tex>N(T)</span> is drawn from a Poisson
+              law; the count <span data-tex>N(t)</span> at an earlier time is the number of uniform points below <span data-tex>t</span>, a
+              binomial variable with a Poisson number of trials, and its Poisson law is a consequence, not an input. At
+              <span data-tex>t = 1</span> the {{fig.params.paths}} simulated counts have mean {{fig.n1.mean}} and variance {{fig.n1.variance}},
+              against <span data-tex>\lambda =</span> {{fig.n1.lambda}} for both, and Pearson's <span data-tex>\chi^2</span> test against the
+              Poisson law gives <span data-tex>\chi^2 =</span> {{fig.n1.chi}} with {{fig.n1.df}} degrees of freedom, <span data-tex>p =</span>
+              {{fig.n1.p}} (Table 1).
+            </p>
+            <figure class="table-figure" aria-labelledby="table1-caption">
+              <figcaption id="table1-caption">
+                <span class="table-figure__no">Table 1.</span>The number of arrivals in <span data-tex>[0, 1]</span> on {{fig.params.paths}}
+                simulated paths, against the Poisson law of mean <span data-tex>\lambda =</span> {{fig.n1.lambda}}. The last row pools the upper
+                tail, so that every expected count is at least 5.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table1-caption"><!-- @figure id=counts --></div>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §5 -->
+          <section class="hw-section" id="s5" aria-labelledby="s5-title">
+            <h2 id="s5-title"><a class="section-anchor" href="#s5" aria-label="Section 5, link to this section">§5</a> Empirical against theoretical distributions</h2>
+            <p>
+              The empirical distribution of a sample <span data-tex>v_1, \dots, v_n</span> puts mass <span data-tex>1/n</span> on each value; its
+              distribution function is <span data-tex>\hat{F}_n(v) = \#\{i : v_i \le v\}/n</span>. It is compared with a theoretical
+              distribution function <span data-tex>F</span> in three ways: by a histogram against the count that each bin should receive,
+              <span data-tex>n\,\bigl(F(b) - F(a)\bigr)</span> for the bin <span data-tex>(a, b]</span>; by the first two moments; and by the
+              Kolmogorov–Smirnov statistic
+            </p>
+            <div class="equation" id="eq-12">
+              <div data-tex-display>D_n = \sup_v \bigl|\hat{F}_n(v) - F(v)\bigr|,</div>
+              <span class="equation__no">(12)</span>
+            </div>
+            <p>
+              which, for a continuous <span data-tex>F</span> and an independent sample from it, has a law free of <span data-tex>F</span>:
+              <span data-tex>\sqrt{n}\,D_n</span> converges to the Kolmogorov distribution, and the <span data-tex>p</span>-value is computed with
+              the correction of Stephens (1970). By the Glivenko–Cantelli theorem, <span data-tex>D_n \to 0</span> almost surely when the
+              sample does come from <span data-tex>F</span>, and stays away from zero when it does not.
+            </p>
+            <h3 id="s5-1">5.1 The interarrival times</h3>
+            <p>
+              The first {{fig.params.gapsPerPath}} interarrival times of all paths form a pooled sample of
+              {{fig.params.gaps}} waits, which by part (a) of the theorem are independent with the exponential law of rate
+              <span data-tex>\lambda =</span> {{fig.params.rate}}. Figure 2 sets their histogram against the exponential law.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig2-title">
+              <div class="chart-figure__canvas"><!-- @figure id=gaps --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig2-title">
+                  <span class="pplot__fig-no">Figure 2.</span>The interarrival times against the exponential law
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Bars: the {{fig.params.gaps}} simulated waits in bins of width 0.1. Stepped line: the count of each bin under the exponential
+                  law of rate {{fig.params.rate}}, <span data-tex>n\,(e^{-\lambda a} - e^{-\lambda b})</span>. From one bin to the next the count
+                  falls by the constant factor <span data-tex>e^{-0.1\lambda}</span>.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              The exponential law has a signature that a histogram shows only roughly: its survival function is
+              <span data-tex>e^{-\lambda w}</span>, so <span data-tex>\ln P(W \gt w) = -\lambda w</span> is a straight line through the origin
+              whose slope is minus the rate. Figure 3 plots the logarithm of the empirical survival function, the share of waits longer than
+              <span data-tex>w</span>; the points lie on the line until the tail holds too few waits to estimate it.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig3-title">
+              <div class="chart-figure__canvas"><!-- @figure id=survival --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig3-title">
+                  <span class="pplot__fig-no">Figure 3.</span>The empirical survival function of the interarrival times, on a logarithmic scale
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Points: <span data-tex>\ln\bigl(\#\{i : w_i \gt w\}/n\bigr)</span> on a grid of step 0.125, drawn while at least 20 waits
+                  exceed <span data-tex>w</span>. Dashed: <span data-tex>-\lambda w</span>, the exact logarithm of the survival function.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              The pooled waits have mean {{fig.gaps.mean}} and variance {{fig.gaps.variance}}, against <span data-tex>1/\lambda =</span>
+              {{fig.gaps.theoryMean}} and <span data-tex>1/\lambda^2 =</span> {{fig.gaps.theoryVariance}}, and their Kolmogorov–Smirnov
+              distance from the exponential law is <span data-tex>D_n =</span> {{fig.gaps.d}} (<span data-tex>p =</span> {{fig.gaps.p}}).
+              Independence can be checked too: across the {{fig.params.paths}} paths, the correlation between the first and the second wait is
+              {{fig.gaps.lag}}, well inside the band <span data-tex>\pm 1.96/\sqrt{n - 1} = \pm</span>{{fig.gaps.lagBand}} that independence
+              would respect 95% of the time (homework 8).
+            </p>
+            <h3 id="s5-2">5.2 The arrival times</h3>
+            <p>
+              For each <span data-tex>k</span> the simulation gives one value of <span data-tex>T_k</span> per path, a sample of
+              {{fig.params.paths}}. Figure 4 compares the samples of <span data-tex>T_1</span>, <span data-tex>T_2</span>,
+              <span data-tex>T_5</span> and <span data-tex>T_{10}</span> with their Erlang laws (4). As <span data-tex>k</span> grows, the law
+              moves to the right in proportion to <span data-tex>k</span>, spreads in proportion to <span data-tex>\sqrt{k}</span> and loses its
+              skewness, <span data-tex>2/\sqrt{k}</span>: <span data-tex>T_k</span> is a sum of <span data-tex>k</span> independent waits, and by
+              the central limit theorem of homework 3 its law approaches a normal one.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig4-title">
+              <div class="chart-figure__canvas"><!-- @figure id=arrivals --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig4-title">
+                  <span class="pplot__fig-no">Figure 4.</span>The arrival times <span data-tex>T_1</span>, <span data-tex>T_2</span>,
+                  <span data-tex>T_5</span> and <span data-tex>T_{10}</span> against their Erlang laws
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Bars: the number of the {{fig.params.paths}} simulated values of each arrival time that fall in each bin. Stepped line: the count of each bin under the gamma law
+                  of shape <span data-tex>k</span> and rate {{fig.params.rate}}, computed from the distribution function in (4).
+                </p>
+              </figcaption>
+            </figure>
+            <p>Table 2 collects the moments and the Kolmogorov–Smirnov tests of all the simulated times.</p>
+            <figure class="table-figure" aria-labelledby="table2-caption">
+              <figcaption id="table2-caption">
+                <span class="table-figure__no">Table 2.</span>The simulated interarrival and arrival times against their exact laws, for
+                <span data-tex>\lambda =</span> {{fig.params.rate}}. <span data-tex>D_n</span>: the Kolmogorov–Smirnov distance (12);
+                <span data-tex>p</span>: its <span data-tex>p</span>-value.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table2-caption"><!-- @figure id=times --></div>
+            </figure>
+            <h3 id="s5-3">5.3 Reading the comparison</h3>
+            <p>
+              Every sample moment is within sampling error of its exact value: for the {{fig.t10.ordinal}} arrival, for instance, mean
+              {{fig.t10.mean}} against <span data-tex>k/\lambda =</span> {{fig.t10.theoryMean}} and variance {{fig.t10.variance}} against
+              <span data-tex>k/\lambda^2 =</span> {{fig.t10.theoryVariance}}. The <span data-tex>p</span>-values of the arrival times range
+              from {{fig.arrivals.pmin}} to {{fig.arrivals.pmax}}. Under the hypothesis tested, a <span data-tex>p</span>-value is uniform on
+              <span data-tex>(0, 1)</span>, so values of this size are what a correct theory produces; in particular among five tests a smallest
+              <span data-tex>p</span>-value below 0.05 occurs with probability <span data-tex>1 - 0.95^5 \approx 0.23</span> and is not evidence
+              against the theory; no test rejects at the level 0.01. The test is far from blind: with
+              {{fig.params.gaps}} waits, a distance of {{fig.grid.noise}} would already be rejected at the 5% level, and §6 shows a law that
+              differs from the exponential by less than 1% being detected. The simulated paths behave as the theorem of §2 says, although the
+              program that generated them never mentions the exponential or the gamma law.
+            </p>
+            <p>
+              The units do not matter. With time measured in units of <span data-tex>1/\lambda</span>, the process has rate 1, and
+              <span data-tex>\lambda W_k</span> and <span data-tex>\lambda T_k</span> have the standard exponential and the gamma law of shape
+              <span data-tex>k</span> and rate 1; every Kolmogorov–Smirnov statistic of Table 2 is unchanged under this rescaling, so the
+              results hold for every rate and not only for <span data-tex>\lambda =</span> {{fig.params.rate}}.
+            </p>
+          </section>
+
+          <!-- ===================================================== §6 -->
+          <section class="hw-section" id="s6" aria-labelledby="s6-title">
+            <h2 id="s6-title"><a class="section-anchor" href="#s6" aria-label="Section 6, link to this section">§6</a> The Poisson process as a limit of Bernoulli trials</h2>
+            <p>
+              The second construction follows the infinitesimal definition (2). Time is cut into slots of width <span data-tex>h</span>, and each
+              slot, independently of the others, holds one arrival with probability <span data-tex>p = \lambda h</span>, placed at its right end.
+              The count in <span data-tex>[0, t]</span> is then binomial, the number of slots from one arrival to the next is geometric, and the
+              wait is <span data-tex>W_h = hG</span> with <span data-tex>P(G \gt g) = (1 - \lambda h)^g</span>. For a fixed
+              <span data-tex>w</span>, as <span data-tex>h \to 0</span>,
+            </p>
+            <div class="equation" id="eq-13">
+              <div data-tex-display>
+                P(W_h \gt w) = (1 - \lambda h)^{\lfloor w/h \rfloor} = \exp\Bigl(\Bigl\lfloor \frac{w}{h} \Bigr\rfloor \ln(1 - \lambda h)\Bigr) \longrightarrow e^{-\lambda w},
+              </div>
+              <span class="equation__no">(13)</span>
+            </div>
+            <p>
+              because <span data-tex>\lfloor w/h \rfloor \ln(1 - \lambda h) = -\lambda w + O(h)</span>: the geometric wait of the Bernoulli
+              process converges in distribution to the exponential wait of the Poisson process. Its mean is exactly
+              <span data-tex>h/p = 1/\lambda</span> for every <span data-tex>h</span>, and its variance <span data-tex>h^2 (1 - p)/p^2 = (1 - \lambda h)/\lambda^2</span>
+              approaches <span data-tex>1/\lambda^2</span> from below. The distance between the two laws can be computed exactly. The grid cannot
+              produce a wait shorter than <span data-tex>h</span>, which the exponential law has probability <span data-tex>1 - e^{-\lambda h}</span>
+              of producing, and the computation over every jump of the geometric law shows that this first gap is the largest:
+              <span data-tex>\sup_w |P(W_h \le w) - (1 - e^{-\lambda w})| = 1 - e^{-\lambda h} \approx \lambda h</span>. Table 3 simulates
+              {{fig.params.paths}} paths of {{fig.params.gapsPerPath}} arrivals for five slot widths (<code>simulateOnGrid</code>).
+            </p>
+            <figure class="table-figure" aria-labelledby="table3-caption">
+              <figcaption id="table3-caption">
+                <span class="table-figure__no">Table 3.</span>The Bernoulli process with slots of width <span data-tex>h</span> against the
+                Poisson process of rate <span data-tex>\lambda =</span> {{fig.params.rate}}: the waits of {{fig.params.paths}} paths, their
+                exact distance from the exponential law and their Kolmogorov–Smirnov test. The last row is the limit.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table3-caption"><!-- @figure id=grid --></div>
+            </figure>
+            <p>
+              With <span data-tex>\lambda h =</span> {{fig.grid.coarseP}} the grid is coarse: the waits are multiples of a quarter, their variance
+              is {{fig.grid.coarseVariance}} instead of 0.25, and the test rejects the exponential law without hesitation, at a distance of
+              {{fig.grid.coarseExact}}. As <span data-tex>h</span> shrinks, the exact distance falls in proportion, and the test keeps detecting
+              it while it exceeds the resolution of {{fig.params.gaps}} waits, about {{fig.grid.noise}}. At
+              <span data-tex>\lambda h =</span> {{fig.grid.fineP}} the exact distance is {{fig.grid.fineExact}}, the simulated distance
+              {{fig.grid.fineD}} is sampling noise (<span data-tex>p =</span> {{fig.grid.fineKsP}}), and the Bernoulli process can no longer be
+              told apart from the Poisson process. The Poisson process is the continuous-time limit of independent trials, each with a small
+              probability of success, and the exponential law is the limit of the geometric law of the wait for the first success.
+            </p>
+          </section>
+
+          <!-- ===================================================== §7 -->
+          <section class="hw-section" id="s7" aria-labelledby="s7-title">
+            <h2 id="s7-title"><a class="section-anchor" href="#s7" aria-label="Section 7, link to this section">§7</a> Exercise 2: the least-squares parabola</h2>
+            <p>
+              Homework 8 fitted the straight line <span data-tex>y = a + bx</span> to a sample of <span data-tex>n</span> pairs by minimising the
+              sum of squared vertical deviations. The same criterion applied to a parabola asks for the coefficients that minimise
+            </p>
+            <div class="equation" id="eq-14">
+              <div data-tex-display>S(a, b, c) = \sum_{i=1}^{n} \bigl(y_i - a - b x_i - c x_i^2\bigr)^2.</div>
+              <span class="equation__no">(14)</span>
+            </div>
+            <p>
+              The model is still <i>linear in its coefficients</i>, although not in <span data-tex>x</span>, and this is what keeps the problem
+              as simple as the linear one. Setting the three partial derivatives to zero gives the normal equations
+            </p>
+            <div class="equation" id="eq-15">
+              <div data-tex-display>
+                \begin{pmatrix} n & \sum x_i & \sum x_i^2 \\ \sum x_i & \sum x_i^2 & \sum x_i^3 \\ \sum x_i^2 & \sum x_i^3 & \sum x_i^4 \end{pmatrix}
+                \begin{pmatrix} a \\ b \\ c \end{pmatrix}
+                = \begin{pmatrix} \sum y_i \\ \sum x_i y_i \\ \sum x_i^2 y_i \end{pmatrix},
+                \qquad\text{that is}\qquad
+                X^\top X\,\beta = X^\top y,
+              </div>
+              <span class="equation__no">(15)</span>
+            </div>
+            <p>
+              where <span data-tex>X</span> is the <span data-tex>n \times 3</span> matrix with rows <span data-tex>(1, x_i, x_i^2)</span> and
+              <span data-tex>\beta = (a, b, c)^\top</span>. For every <span data-tex>\beta</span>, with
+              <span data-tex>\hat\beta</span> a solution of (15) and <span data-tex>e = y - X\hat\beta</span> its residuals,
+              <span data-tex>S(\beta) = S(\hat\beta) + \lVert X(\beta - \hat\beta) \rVert^2</span>, because the cross term
+              <span data-tex>2 (\beta - \hat\beta)^\top X^\top e</span> vanishes by (15): the identity of homework 8, (6), in matrix form. Every
+              solution of (15) is therefore a minimum, and the minimum is unique if and only if <span data-tex>Xv = 0</span> only for
+              <span data-tex>v = 0</span>. Now <span data-tex>Xv = 0</span> says that the polynomial <span data-tex>v_0 + v_1 x + v_2 x^2</span>
+              vanishes at every <span data-tex>x_i</span>, and a non-zero polynomial of degree at most two has at most two roots.
+            </p>
+            <p>
+              <strong>The parabola is unique if and only if the <span data-tex>x_i</span> take at least three distinct values</strong>, as the line
+              is unique if and only if they take at least two. Anscombe's fourth data set, whose <span data-tex>x</span> takes only the values 8
+              and 19, has a regression line but no regression parabola: any parabola through the line's two fitted points fits equally well.
+            </p>
+            <h3 id="s7-1">7.1 Solving the normal equations accurately</h3>
+            <p>
+              Solving (15) as written is a poor idea on data such as Galton's. Heights near 68 inches make <span data-tex>x</span> and
+              <span data-tex>x^2</span> almost proportional over the range of the data: on Galton's parents their correlation is
+              {{fig.galton.rxx2}}, and <span data-tex>X^\top X</span>, which contains sums of <span data-tex>x^4 \approx 2 \times 10^7</span>,
+              is so ill-conditioned that about ten of the sixteen digits of double precision are lost, the problem homework 4.1 met in the
+              variance. The program fits the equivalent parabola in the standardised variable <span data-tex>u = (x - \bar x)/s_x</span>, in
+              which the columns <span data-tex>1, u, u^2</span> are nearly orthogonal, by a QR factorisation (modified Gram–Schmidt with
+              reorthogonalisation; Golub and Van Loan, 2013) that never forms <span data-tex>X^\top X</span>, and expands the result back into
+              powers of <span data-tex>x</span>. Because <span data-tex>1, u, u^2</span> and <span data-tex>1, x, x^2</span> span the same
+              space, the fitted values, the residuals and <span data-tex>R^2</span> are the same in both coordinates; only the coefficients
+              change.
+            </p>
+          </section>
+
+          <!-- ===================================================== §8 -->
+          <section class="hw-section" id="s8" aria-labelledby="s8-title">
+            <h2 id="s8-title"><a class="section-anchor" href="#s8" aria-label="Section 8, link to this section">§8</a> The coefficient of determination of a least-squares fit</h2>
+            <p>
+              The results of this section hold for every least-squares fit whose model contains a constant term: the line, the parabola, and any
+              linear combination of functions of <span data-tex>x</span> that includes the constant.
+            </p>
+            <h3 id="s8-1">8.1 The decomposition of the sum of squares</h3>
+            <p>
+              The normal equations (15) say that the residual vector is orthogonal to every column of <span data-tex>X</span>:
+              <span data-tex>X^\top e = 0</span>. Since the first column is <span data-tex>\mathbf{1}</span>, the residuals sum to zero, so the
+              fitted values <span data-tex>\hat{y} = X\hat\beta</span> have the same mean <span data-tex>\bar{y}</span> as the data; and since
+              <span data-tex>\hat{y}</span> is a combination of the columns, <span data-tex>\hat{y}^\top e = \hat\beta^\top X^\top e = 0</span>.
+              Writing <span data-tex>y_i - \bar{y} = (\hat{y}_i - \bar{y}) + e_i</span>, squaring and summing, the cross term
+              <span data-tex>2\sum (\hat{y}_i - \bar{y}) e_i = 2\hat{y}^\top e - 2\bar{y} \sum e_i</span> vanishes:
+            </p>
+            <div class="equation" id="eq-16">
+              <div data-tex-display>
+                \underbrace{\sum (y_i - \bar{y})^2}_{\text{SST}} = \underbrace{\sum (\hat{y}_i - \bar{y})^2}_{\text{SSR}} + \underbrace{\sum e_i^2}_{\text{SSE}},
+                \qquad
+                R^2 = \frac{\text{SSR}}{\text{SST}} = 1 - \frac{\text{SSE}}{\text{SST}}.
+              </div>
+              <span class="equation__no">(16)</span>
+            </div>
+            <p>
+              The coefficient of determination is the share of the variation of <span data-tex>y</span> about its mean that the fitted curve
+              reproduces, and <span data-tex>0 \le R^2 \le 1</span>. Without a constant term the residuals need not sum to zero, the cross term
+              does not vanish, and the two expressions of <span data-tex>R^2</span> in (16) disagree (Kvålseth, 1985).
+            </p>
+            <h3 id="s8-2">8.2 R² is always a squared correlation</h3>
+            <p>
+              <strong>Proposition.</strong> For every least-squares fit with a constant term, <span data-tex>R^2 = r^2(y, \hat{y})</span>, the
+              square of the Pearson correlation between the observations and the fitted values.
+            </p>
+            <p>
+              <i>Proof.</i> The fitted values have mean <span data-tex>\bar{y}</span>, and <span data-tex>y = \hat{y} + e</span> with
+              <span data-tex>\sum (\hat{y}_i - \bar{y}) e_i = 0</span> by §8.1. Hence the centred cross product is
+              <span data-tex>\sum (y_i - \bar{y})(\hat{y}_i - \bar{y}) = \sum (\hat{y}_i - \bar{y})^2 = \text{SSR}</span>, and
+            </p>
+            <div class="equation" id="eq-17">
+              <div data-tex-display>
+                r^2(y, \hat{y}) = \frac{\text{SSR}^2}{\text{SST} \cdot \text{SSR}} = \frac{\text{SSR}}{\text{SST}} = R^2. \qquad\blacksquare
+              </div>
+              <span class="equation__no">(17)</span>
+            </div>
+            <p>
+              The coefficient <span data-tex>R = r(y, \hat{y}) \ge 0</span> is the <i>multiple correlation coefficient</i>: the largest
+              correlation that <span data-tex>y</span> can have with any combination of the columns of <span data-tex>X</span>.
+            </p>
+            <h3 id="s8-3">8.3 For the line, the correlation is that of x and y</h3>
+            <p>
+              For the regression line the fitted values <span data-tex>\hat{y}_i = \hat{a} + \hat{b} x_i</span> are an affine function of
+              <span data-tex>x_i</span>, and the correlation is invariant under affine changes of either variable, up to the sign of the slope:
+              <span data-tex>r(y, \hat{y}) = \operatorname{sign}(\hat{b})\,r(x, y)</span>. By (17),
+            </p>
+            <div class="equation" id="eq-18">
+              <div data-tex-display>R^2_{\ell} = r^2(x, y),</div>
+              <span class="equation__no">(18)</span>
+            </div>
+            <p>
+              which homework 8 verified on Galton's data, where the line explains {{fig.galton.r2}} of the variance, the square of
+              <span data-tex>r =</span> {{fig.galton.r}}. Here <span data-tex>R^2_{\ell}</span> and <span data-tex>R^2_{q}</span> denote the
+              coefficients of determination of the line and of the parabola. The coefficient of the line is the square of the Pearson
+              coefficient of the two variables, and it inherits its symmetry: regressing <span data-tex>x</span> on <span data-tex>y</span> gives
+              the same <span data-tex>R^2</span>. For the parabola, <span data-tex>\hat{y}</span> is not an affine function of
+              <span data-tex>x</span>, and (17) no longer reduces to (18).
+            </p>
+          </section>
+
+          <!-- ===================================================== §9 -->
+          <section class="hw-section" id="s9" aria-labelledby="s9-title">
+            <h2 id="s9-title"><a class="section-anchor" href="#s9" aria-label="Section 9, link to this section">§9</a> Galton's heights fitted with a parabola</h2>
+            <p>
+              The regression exercise of homework 8 is repeated on the same {{fig.galton.n}} pairs of mid-parent and child heights, with a
+              parabola in place of the line. Table 4 gives both fits.
+            </p>
+            <figure class="table-figure" aria-labelledby="table4-caption">
+              <figcaption id="table4-caption">
+                <span class="table-figure__no">Table 4.</span>The regression line and the regression parabola of the child's height on the
+                mid-parent height, for Galton's {{fig.galton.n}} pairs. The last row is the same parabola in the standardised variable
+                <span data-tex>u = (x - \bar{x})/s_x</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table4-caption"><!-- @figure id=galtonFit --></div>
+            </figure>
+            <p>
+              The coefficients of the parabola in <span data-tex>x</span> look nothing like those of the line, with a negative linear term and
+              an intercept of nearly 185 inches, but they describe almost the same curve: Figure 5 draws both, and across the range of the data,
+              from 64 to 73 inches, they never differ by more than {{fig.galton.maxGap}} inch. The large coefficients are an effect of the
+              origin, which lies far from the data; in the standardised variable the parabola reads as the line plus a small curvature,
+              <span data-tex>\hat\gamma =</span> {{fig.galton.gamma}}.
+            </p>
+            <figure class="chart-figure chart-figure--cloud" aria-labelledby="fig5-title">
+              <div class="chart-figure__canvas"><!-- @figure id=galton --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig5-title">
+                  <span class="pplot__fig-no">Figure 5.</span>Galton's heights with the regression line and the regression parabola
+                  <span class="pplot__provenance">Computed</span>
+                </p>
+                <p>
+                  The {{fig.galton.n}} pairs, each moved at random by up to {{fig.params.jitter}} inch within its one-inch class, as in
+                  homework 8; both curves are computed from the recorded values. Dotted: the regression line. Solid: the regression parabola,
+                  drawn over the range of the data.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              The parabola lowers the residual sum of squares from {{fig.galton.sseLinear}} to {{fig.galton.sseQuadratic}} square inches, and
+              raises <span data-tex>R^2</span> from {{fig.galton.r2Precise}} to {{fig.galton.r2qPrecise}}, by {{fig.galton.incrementPct}}
+              percentage points. Whether this gain exceeds what an unneeded term would produce by chance is decided by the
+              <span data-tex>F</span> test of the hypothesis <span data-tex>c = 0</span>,
+            </p>
+            <div class="equation" id="eq-19">
+              <div data-tex-display>
+                F = \frac{\text{SSE}_{\ell} - \text{SSE}_{q}}{\text{SSE}_{q}/(n - 3)} = (n - 3)\,\frac{R^2_{q} - R^2_{\ell}}{1 - R^2_{q}},
+              </div>
+              <span class="equation__no">(19)</span>
+            </div>
+            <p>
+              which under the hypothesis, for independent normal errors, has the <span data-tex>F</span> law with 1 and
+              <span data-tex>n - 3</span> degrees of freedom (Seber and Lee, 2003, ch. 4). Galton's data give <span data-tex>F =</span>
+              {{fig.galton.f}} on 1 and {{fig.galton.df}} degrees of freedom, <span data-tex>p =</span> {{fig.galton.p}}: a curvature
+              significant at the 5% level but not at the 1% level, and too small to matter in practice. The adjusted coefficient
+              <span data-tex>\bar{R}^2 = 1 - \frac{\text{SSE}/(n - p - 1)}{\text{SST}/(n - 1)}</span>, which charges each of the
+              <span data-tex>p</span> terms beyond the constant for the degree of freedom it uses, rises only from {{fig.galton.adjLinear}} to
+              {{fig.galton.adjQuadratic}}.
+            </p>
+            <p>
+              Nor should the small convexity, <span data-tex>\hat{c} =</span> {{fig.galton.c}}, be read as a law of heredity. The heights are
+              recorded in classes, and the open classes at the ends of Galton's table ("below 64.5" and "above 72.5" inches for the parents) are
+              coded at a single value each (<code>src/data/galton.js</code>), which bends the extremes of the data; the errors are also not
+              independent, since children of the same family share one mid-parent height. Within the range of the data, the straight line that
+              Galton drew remains an adequate description, and the regression towards the mean found in homework 8 is unaffected.
+            </p>
+          </section>
+
+          <!-- ===================================================== §10 -->
+          <section class="hw-section" id="s10" aria-labelledby="s10-title">
+            <h2 id="s10-title"><a class="section-anchor" href="#s10" aria-label="Section 10, link to this section">§10</a> When R² is the square of r</h2>
+            <h3 id="s10-1">10.1 The parabola never explains less than the line</h3>
+            <p>
+              Every line is a parabola with <span data-tex>c = 0</span>. The minimum of (14) over all parabolas is therefore at most its minimum
+              over lines, <span data-tex>\text{SSE}_{q} \le \text{SSE}_{\ell}</span>, and dividing by the common <span data-tex>\text{SST}</span>,
+              <span data-tex>R^2_{q} \ge R^2_{\ell} = r^2(x, y)</span>. The size of the gain can be stated exactly.
+            </p>
+            <p>
+              <strong>Theorem.</strong> Let <span data-tex>e</span> be the residuals of the regression line of <span data-tex>y</span> on
+              <span data-tex>x</span>, and <span data-tex>z</span> the residuals of the regression line of <span data-tex>x^2</span> on
+              <span data-tex>x</span>, and suppose that the <span data-tex>x_i</span> take at least three distinct values. Then
+            </p>
+            <div class="equation" id="eq-20">
+              <div data-tex-display>
+                R^2_{q} = r^2(x, y) + \bigl(1 - r^2(x, y)\bigr)\,r^2_{y x^2 \cdot x},
+                \qquad
+                r^2_{y x^2 \cdot x} = r^2(e, z) = \frac{\bigl(\sum e_i z_i\bigr)^2}{\sum e_i^2 \sum z_i^2},
+              </div>
+              <span class="equation__no">(20)</span>
+            </div>
+            <p>
+              where <span data-tex>r_{y x^2 \cdot x}</span> is the partial correlation of <span data-tex>y</span> and <span data-tex>x^2</span>
+              given <span data-tex>x</span>: their correlation once the linear effect of <span data-tex>x</span> has been removed from both.
+            </p>
+            <p>
+              <i>Proof.</i> By construction <span data-tex>z</span> is orthogonal to <span data-tex>\mathbf{1}</span> and to
+              <span data-tex>x</span>, and <span data-tex>x^2 = (\text{a combination of } \mathbf{1}, x) + z</span>, so the parabola's model space
+              is spanned by the orthogonal pieces <span data-tex>\{\mathbf{1}, x\}</span> and <span data-tex>z</span>; <span data-tex>z \ne 0</span>
+              because the <span data-tex>x_i</span> take three distinct values. Projecting <span data-tex>y</span> on this space is projecting it
+              on <span data-tex>\{\mathbf{1}, x\}</span>, which gives the line, plus projecting it on <span data-tex>z</span>. Since
+              <span data-tex>y = \hat{y}_{\ell} + e</span> and <span data-tex>\hat{y}_{\ell} \perp z</span>,
+            </p>
+            <div class="equation" id="eq-21">
+              <div data-tex-display>
+                \begin{gathered}
+                \hat{y}_{q} = \hat{y}_{\ell} + \hat{c}\,z, \qquad \hat{c} = \frac{\sum e_i z_i}{\sum z_i^2}, \\[0.5em]
+                \text{SSE}_{q} = \text{SSE}_{\ell} - \frac{\bigl(\sum e_i z_i\bigr)^2}{\sum z_i^2} = \text{SSE}_{\ell}\,\bigl(1 - r^2(e, z)\bigr).
+                \end{gathered}
+              </div>
+              <span class="equation__no">(21)</span>
+            </div>
+            <p>
+              The coefficient <span data-tex>\hat{c}</span> of <span data-tex>z</span> is the coefficient of <span data-tex>x^2</span> in the
+              parabola (the theorem of Frisch and Waugh, 1933, and Lovell, 1963), and <span data-tex>r(e, z)</span> needs no centring because
+              both vectors sum to zero. Dividing (21) by <span data-tex>\text{SST}</span> gives
+              <span data-tex>1 - R^2_{q} = (1 - r^2)(1 - r^2(e, z))</span>, which rearranges into (20). ∎
+            </p>
+            <h3 id="s10-2">10.2 The conditions for equality</h3>
+            <p>Formula (20) answers the question of the exercise. <span data-tex>R^2_{q} = r^2(x, y)</span> if and only if one of the following holds:</p>
+            <ol>
+              <li>
+                <strong><span data-tex>r^2_{y x^2 \cdot x} = 0</span></strong>, that is, <span data-tex>\sum e_i z_i = 0</span>, equivalently
+                <span data-tex>\hat{c} = 0</span>, equivalently <span data-tex>\sum e_i x_i^2 = 0</span> (since <span data-tex>e</span> is
+                orthogonal to <span data-tex>\mathbf{1}</span> and <span data-tex>x</span>): the residuals of the line are uncorrelated with
+                <span data-tex>x^2</span>, and the best parabola <i>is</i> the line. With data from a continuous law this is an exact equality
+                that occurs with probability zero; it is the limiting case, not the typical one;
+              </li>
+              <li>
+                <strong><span data-tex>r^2(x, y) = 1</span></strong>: the points lie on a line, which no parabola can improve, and both
+                coefficients equal 1;
+              </li>
+              <li>
+                <strong>the parabola is not identifiable</strong>: when the <span data-tex>x_i</span> take only two distinct values, every
+                function of <span data-tex>x</span>, <span data-tex>x^2</span> included, is affine on them, the model space of the parabola is
+                that of the line, and the two fits coincide. This is the case of Anscombe's fourth data set.
+              </li>
+            </ol>
+            <p>
+              In every other case <span data-tex>R^2_{q} \gt r^2(x, y)</span> strictly. By the same argument with the roles of
+              <span data-tex>x</span> and <span data-tex>x^2</span> exchanged, <span data-tex>R^2_{q} = r^2(y, x^2)</span> if and only if the
+              linear coefficient <span data-tex>\hat{b}</span> vanishes, and in general
+              <span data-tex>R^2_{q} \ge \max\{r^2(y, x), r^2(y, x^2)\}</span>. What is always true is (17): <span data-tex>R^2_{q}</span> is the
+              square of a Pearson coefficient, but between <span data-tex>y</span> and the fitted values <span data-tex>\hat{y}_{q}</span>, not
+              between <span data-tex>y</span> and <span data-tex>x</span>.
+            </p>
+            <h3 id="s10-3">10.3 The theorem on data</h3>
+            <p>
+              Table 5 computes every quantity of (17) and (20) on {{fig.r2.count}} data sets: Galton's heights in both directions, Anscombe's
+              quartet, a simulated bivariate normal sample, and two samples of the exact dependence <span data-tex>Y = X^2</span>, with
+              <span data-tex>X</span> uniform on an interval symmetric about zero and on one that is not. On every data set where the parabola
+              exists, <span data-tex>R^2_{q}</span> and <span data-tex>r^2(y, \hat{y}_{q})</span> agree to within {{fig.identity.max}}.
+            </p>
+            <figure class="table-figure" aria-labelledby="table5-caption">
+              <figcaption id="table5-caption">
+                <span class="table-figure__no">Table 5.</span>The coefficient of determination of the line, <span data-tex>r^2</span>, against
+                that of the parabola, <span data-tex>R^2_{q}</span>. <span data-tex>r^2(y, \hat{y}_{q})</span>: the squared correlation of the
+                observations with the fitted parabola, (17); <span data-tex>r^2_{y x^2 \cdot x}</span>: the squared partial correlation of (20);
+                <span data-tex>p</span>: the <span data-tex>p</span>-value of the test (19) of <span data-tex>c = 0</span>. A dash marks a parabola that
+                is not identifiable.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table5-caption"><!-- @figure id=r2 --></div>
+            </figure>
+            <figure class="chart-figure" aria-labelledby="fig6-title">
+              <div class="chart-figure__canvas"><!-- @figure id=fits --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig6-title">
+                  <span class="pplot__fig-no">Figure 6.</span>The regression line and the regression parabola on Anscombe's quartet and on two
+                  samples of <span data-tex>Y = X^2</span>
+                  <span class="pplot__provenance">Computed</span>
+                </p>
+                <p>
+                  Dotted: the regression line, the same for the four data sets of the quartet, with <span data-tex>r^2 =</span>
+                  {{fig.ans.r2}}. Solid: the regression parabola, absent from the fourth panel, where it is not identifiable.
+                </p>
+              </figcaption>
+            </figure>
+            <p>The rows of the table separate the cases of (20).</p>
+            <ul>
+              <li>
+                <strong>Anscombe II</strong> is an exact parabola. The line explains two thirds of the variance; the parabola, with
+                <span data-tex>\hat{c} =</span> {{fig.ans.II.c}}, explains {{fig.ans.II.r2q}} of it. The remaining third was curvature, and
+                <span data-tex>r^2_{y x^2 \cdot x}</span> is almost 1.
+              </li>
+              <li>
+                <strong>Anscombe I and III</strong> have the same <span data-tex>r^2</span>, and the parabola raises it to {{fig.ans.I.r2q}} and
+                {{fig.ans.III.r2q}}, gains that the <span data-tex>F</span> test does not distinguish from chance (<span data-tex>p =</span>
+                {{fig.ans.I.p}} for I). With eleven points the adjusted coefficient of I even falls, from {{fig.ans.I.adjLinear}} to
+                {{fig.ans.I.adjQuadratic}}: the extra term costs more than it explains.
+              </li>
+              <li>
+                <strong>Anscombe IV</strong> has <span data-tex>r^2 =</span> {{fig.ans.IV.r2}} and no parabola: case 3 of §10.2.
+              </li>
+              <li>
+                <strong><span data-tex>Y = X^2</span>, <span data-tex>X</span> on <span data-tex>(-1, 1)</span></strong>, is the example of
+                homework 8 in which a perfect dependence is invisible to the correlation, <span data-tex>r =</span> {{fig.sym.r}}. The line
+                explains {{fig.sym.r2}} of the variance and the parabola all of it. Here <span data-tex>\hat{b} \approx 0</span> and
+                <span data-tex>R^2_{q} = r^2(y, x^2) =</span> {{fig.sym.rx2}}: the correlation of <span data-tex>y</span> with the right function
+                of <span data-tex>x</span> is perfect.
+              </li>
+              <li>
+                <strong><span data-tex>Y = X^2</span>, <span data-tex>X</span> on <span data-tex>(0, 1)</span></strong>, is the opposite trap.
+                On a range where the parabola is monotone the correlation is high, <span data-tex>r =</span> {{fig.pos.r}}, and the line explains
+                {{fig.pos.r2}} of the variance; a large <span data-tex>r^2</span> does not certify that the relation is linear, and the
+                parabola, with <span data-tex>R^2_{q} = 1</span>, shows that it is not.
+              </li>
+              <li>
+                <strong>The bivariate normal sample</strong> has a linear regression function by construction, and the parabola still raises
+                <span data-tex>R^2</span>, from {{fig.normal.r2}} to {{fig.normal.r2q}}, a gain the test attributes to chance
+                (<span data-tex>p =</span> {{fig.normal.p}}).
+              </li>
+              <li>
+                <strong>Galton's heights</strong> give different coefficients in the two directions: {{fig.galton.r2q}} for the parabola of
+                child on parent and {{fig.galton.reverseR2q}} for the parabola of parent on child, while the line has
+                <span data-tex>r^2 =</span> {{fig.galton.r2}} in both.
+              </li>
+            </ul>
+            <h3 id="s10-4">10.4 In the population, and the excess in samples</h3>
+            <p>
+              The population counterpart of (20) holds with expectations in place of sums: the best quadratic predictor of
+              <span data-tex>Y</span> explains the share <span data-tex>\rho^2 + (1 - \rho^2)\rho^2_{Y X^2 \cdot X}</span> of its variance,
+              which equals <span data-tex>\rho^2</span> if and only if the error of the best linear predictor is uncorrelated with
+              <span data-tex>X^2</span>. This is the case whenever the regression function <span data-tex>E[Y \mid X]</span> is linear, as for a
+              bivariate normal law, because then the error <span data-tex>Y - E[Y \mid X]</span> is uncorrelated with every function of
+              <span data-tex>X</span>. In the population, therefore, the parabola and the line have the same coefficient exactly when the
+              true regression is a straight line.
+            </p>
+            <p>
+              A sample from such a population still gives <span data-tex>R^2_{q} \gt r^2</span>, because the fitted curvature absorbs part of the
+              noise. For normal errors, the share of the unexplained variation it absorbs,
+              <span data-tex>r^2_{y x^2 \cdot x} = F/(F + n - 3)</span>, has the beta law with parameters <span data-tex>1/2</span> and
+              <span data-tex>(n - 3)/2</span>, whose mean is <span data-tex>1/(n - 2)</span>: on average,
+              <span data-tex>R^2_{q} \approx r^2 + (1 - r^2)/(n - 2)</span>. Table 6 confirms it with {{fig.params.nullReplicates}} samples of
+              bivariate normal pairs for each <span data-tex>n</span>.
+            </p>
+            <figure class="table-figure" aria-labelledby="table6-caption">
+              <figcaption id="table6-caption">
+                <span class="table-figure__no">Table 6.</span>The excess of the parabola over the line when the true regression is a straight
+                line: bivariate normal pairs with <span data-tex>\rho = 0.5</span>, {{fig.params.nullReplicates}} simulated samples for each
+                <span data-tex>n</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table6-caption"><!-- @figure id=nullLaw --></div>
+            </figure>
+            <p>
+              The mean share is {{fig.null.share10}} for <span data-tex>n = 10</span>, against <span data-tex>1/8 =</span> {{fig.null.theory10}},
+              and {{fig.null.share200}} for <span data-tex>n = 200</span>, against {{fig.null.theory200}}; the <span data-tex>F</span> test
+              rejects <span data-tex>c = 0</span> in {{fig.null.rejectMin}} to {{fig.null.rejectMax}} of the samples, its nominal level. The
+              excess vanishes as <span data-tex>n</span> grows, so that <span data-tex>R^2_{q} \to \rho^2</span>, but for small samples it is
+              not negligible, and it is the reason why <span data-tex>R^2</span> alone cannot choose between the line and the parabola.
+            </p>
+            <h3 id="s10-5">10.5 The differences from the linear case</h3>
+            <ul>
+              <li>
+                <strong>What it is the square of.</strong> For the line, <span data-tex>R^2 = r^2(x, y)</span>, a symmetric measure of the linear
+                association of the two variables. For the parabola, <span data-tex>R^2 = r^2(y, \hat{y}_{q})</span> measures how well one
+                particular curve fits, and it coincides with <span data-tex>r^2(x, y)</span> only under the conditions of §10.2.
+              </li>
+              <li>
+                <strong>Symmetry.</strong> The line's coefficient is the same whichever variable is regressed on the other; the parabola's is
+                not, as Galton's data show.
+              </li>
+              <li>
+                <strong>Sign.</strong> The square of <span data-tex>r</span> forgets a sign that <span data-tex>r</span> carries, the direction of
+                the association. A parabola has no single direction, and <span data-tex>R = r(y, \hat{y}_{q})</span> is never negative.
+              </li>
+              <li>
+                <strong>Monotonicity in the model.</strong> Adding a term never lowers <span data-tex>R^2</span>, by §10.1; a parabola always
+                explains at least as much as a line, even when the truth is a line (Table 6). Comparing fits of different complexity requires
+                the adjusted coefficient, the <span data-tex>F</span> test (19), or a criterion that charges for parameters.
+              </li>
+              <li>
+                <strong>Invariance.</strong> Like <span data-tex>r^2</span>, <span data-tex>R^2_{q}</span> is unchanged by a change of origin and
+                scale of <span data-tex>x</span>, because <span data-tex>1, x, x^2</span> and <span data-tex>1, c + dx, (c + dx)^2</span> span the
+                same space; but the coefficients <span data-tex>a</span> and <span data-tex>b</span> of the parabola change with the origin
+                (Table 4), whereas the slope of the line does not. Only <span data-tex>c</span> has an interpretation independent of where
+                <span data-tex>x</span> is measured from.
+              </li>
+              <li>
+                <strong>What a large value certifies.</strong> A large <span data-tex>r^2</span> does not show that a relation is linear
+                (<span data-tex>Y = X^2</span> on <span data-tex>(0, 1)</span>), and a small one does not show that the variables are unrelated
+                (<span data-tex>Y = X^2</span> on <span data-tex>(-1, 1)</span>). The comparison of <span data-tex>R^2_{q}</span> with
+                <span data-tex>r^2</span>, through (20), is precisely a check of the linearity that <span data-tex>r</span> takes for granted.
+              </li>
+            </ul>
+          </section>
+
+          <!-- ===================================================== §11 -->
+          <section class="hw-section" id="s11" aria-labelledby="s11-title">
+            <h2 id="s11-title"><a class="section-anchor" href="#s11" aria-label="Section 11, link to this section">§11</a> Conclusion</h2>
+            <p>
+              A Poisson process of rate <span data-tex>\lambda</span>, defined by independent Poisson counts, has independent exponential
+              interarrival times of mean <span data-tex>1/\lambda</span> and Erlang arrival times <span data-tex>T_k</span> of mean
+              <span data-tex>k/\lambda</span> and variance <span data-tex>k/\lambda^2</span>. The proofs follow from the identity
+              <span data-tex>\{T_k \le t\} = \{N(t) \ge k\}</span>, from a telescoping sum, and from the joint density
+              <span data-tex>\lambda^n e^{-\lambda t_n}</span> of the arrival times, which factorises into exponential densities under the change
+              of variables to the waits. Simulated from its counts alone, by a Poisson number of sorted uniform points, the process reproduces
+              these laws: {{fig.params.gaps}} waits lie at a Kolmogorov–Smirnov distance of {{fig.gaps.d}} from the exponential law, and no
+              arrival time is rejected at the 1% level. A Bernoulli process with slots of width <span data-tex>h</span> approaches the same
+              process at the exact distance <span data-tex>1 - e^{-\lambda h}</span>.
+            </p>
+            <p>
+              Fitted with a parabola, Galton's heights gain {{fig.galton.incrementPct}} percentage points of <span data-tex>R^2</span> over the
+              line, a curvature significant at 5% and negligible in size. For every least-squares fit with a constant term,
+              <span data-tex>R^2</span> is the squared correlation between the observations and the fitted values; for the line this is
+              <span data-tex>r^2(x, y)</span>, for the parabola it is not. The parabola's coefficient is never smaller:
+              <span data-tex>R^2_{q} = r^2 + (1 - r^2)\,r^2_{y x^2 \cdot x}</span>, and it equals the square of Pearson's coefficient if and only
+              if the residuals of the line are uncorrelated with <span data-tex>x^2</span>, the points lie on a line, or <span data-tex>x</span>
+              takes only two values. In the population the equality holds exactly when the regression function is linear; in samples the
+              parabola exceeds the line by <span data-tex>(1 - r^2)/(n - 2)</span> on average even then. Unlike <span data-tex>r^2</span>,
+              <span data-tex>R^2_{q}</span> is not symmetric in the two variables, has no sign, and grows with every added term, which is why it
+              measures the fit of a curve and not the strength of an association.
+            </p>
+          </section>
+
+          <!-- ===================================================== References -->
+          <section class="hw-section references" id="references" aria-labelledby="references-title">
+            <h2 id="references-title"><a class="section-anchor" href="#references" aria-label="References, link to this section">Ref.</a> References</h2>
+            <ol>
+              <li>Anscombe, F. J. (1973). Graphs in statistical analysis. <cite>The American Statistician</cite>, 27(1), 17–21.</li>
+              <li>Draper, N. R., &amp; Smith, H. (1998). <cite>Applied Regression Analysis</cite> (3rd ed.). Wiley.</li>
+              <li>Friendly, M. (2021). <cite>HistData: Data sets from the history of statistics and data visualization</cite> (R package), data frame <code>Galton</code>.</li>
+              <li>Frisch, R., &amp; Waugh, F. V. (1933). Partial time regressions as compared with individual trends. <cite>Econometrica</cite>, 1(4), 387–401.</li>
+              <li>Galton, F. (1886). Regression towards mediocrity in hereditary stature. <cite>Journal of the Anthropological Institute of Great Britain and Ireland</cite>, 15, 246–263.</li>
+              <li>Golub, G. H., &amp; Van Loan, C. F. (2013). <cite>Matrix Computations</cite> (4th ed.). Johns Hopkins University Press.</li>
+              <li>Grimmett, G., &amp; Stirzaker, D. (2020). <cite>Probability and Random Processes</cite> (4th ed.). Oxford University Press.</li>
+              <li>Kingman, J. F. C. (1993). <cite>Poisson Processes</cite>. Oxford University Press.</li>
+              <li>Kvålseth, T. O. (1985). Cautionary note about R². <cite>The American Statistician</cite>, 39(4), 279–285.</li>
+              <li>Lovell, M. C. (1963). Seasonal adjustment of economic time series and multiple regression analysis. <cite>Journal of the American Statistical Association</cite>, 58(304), 993–1010.</li>
+              <li>Ross, S. M. (2019). <cite>Introduction to Probability Models</cite> (12th ed.). Academic Press.</li>
+              <li>Seber, G. A. F., &amp; Lee, A. J. (2003). <cite>Linear Regression Analysis</cite> (2nd ed.). Wiley.</li>
+              <li>Stephens, M. A. (1970). Use of the Kolmogorov–Smirnov, Cramér–von Mises and related statistics without extensive tables. <cite>Journal of the Royal Statistical Society, Series B</cite>, 32(1), 115–122.</li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== Appendix -->
+          <section class="hw-section" id="appendix" aria-labelledby="appendix-title">
+            <h2 id="appendix-title"><a class="section-anchor" href="#appendix" aria-label="Appendix, link to this section">App.</a> Parameters</h2>
+            <figure class="table-figure" aria-labelledby="tableA1-caption">
+              <figcaption id="tableA1-caption">
+                <span class="table-figure__no">Table A1.</span>The parameters of the computation. Every number on the page follows from them.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="tableA1-caption"><!-- @figure id=parameters --></div>
+            </figure>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <!-- @include partials/site-footer.html -->
+  </body>
+</html>
