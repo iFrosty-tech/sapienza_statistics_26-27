@@ -923,11 +923,15 @@ function ticksWithin(min, max, target) {
  * points, given in data coordinates and already clipped to the domain (for
  * instance fitted regression lines), each labelled at its end point, or at
  * its start with labelAt: 'start', above the line or, with labelSide: 'below', under it.
+ * curves draws polylines in the same ink (for instance a fitted parabola or a step function), broken
+ * wherever a point is missing or leaves the domain, and labelled like the lines at their first or
+ * last drawn point.
  * @param {{ id: string, title: string, desc: string,
  *   series: { key: string, label?: string, points: { x: number, y: number|null }[], connect?: boolean, mark?: 'point'|'ring' }[],
  *   xDomain?: [number, number], yDomain?: [number, number], identity?: boolean, vMarks?: { x: number, label: string }[],
  *   legend?: boolean, square?: boolean, width?: number, height?: number, xLabel?: string, yLabel?: string, radius?: number,
- *   lines?: { x1: number, y1: number, x2: number, y2: number, label?: string, dash?: string, labelAt?: 'start'|'end', labelSide?: 'above'|'below' }[] }} options
+ *   lines?: { x1: number, y1: number, x2: number, y2: number, label?: string, dash?: string, labelAt?: 'start'|'end', labelSide?: 'above'|'below' }[],
+ *   curves?: { points: { x: number, y: number }[], label?: string, dash?: string, labelAt?: 'start'|'end', labelSide?: 'above'|'below' }[] }} options
  */
 export function renderScatter({
   id,
@@ -946,6 +950,7 @@ export function renderScatter({
   yLabel = '',
   radius,
   lines = [],
+  curves = [],
 }) {
   const h = height ?? Math.round(width * 0.6);
   const top = legend || vMarks.length ? 34 : 16;
@@ -1017,10 +1022,30 @@ export function renderScatter({
       `<line class="chart__fit chart__fit--${i}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ''} x1="${round(x(l.x1))}" y1="${round(y(l.y1))}" x2="${round(x(l.x2))}" y2="${round(y(l.y2))}"/>`,
     );
   });
+  const curveEnds = [];
+  curves.forEach((c, i) => {
+    const inside = (p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.x >= xd[0] && p.x <= xd[1] && p.y >= yd[0] && p.y <= yd[1];
+    let d = '';
+    let pen = 'M';
+    for (const p of c.points) {
+      if (!inside(p)) {
+        pen = 'M';
+        continue;
+      }
+      d += `${pen}${round(x(p.x))},${round(y(p.y))}`;
+      pen = 'L';
+    }
+    if (!d) return;
+    out.push(`<path class="chart__fit chart__fit--curve chart__fit--curve-${i}"${c.dash ? ` stroke-dasharray="${c.dash}"` : ''} d="${d}"/>`);
+    const drawn = c.points.filter(inside);
+    const first = drawn[0];
+    const last = drawn.at(-1);
+    if (c.label) curveEnds.push({ x1: first.x, y1: first.y, x2: last.x, y2: last.y, label: c.label, labelAt: c.labelAt, labelSide: c.labelSide });
+  });
   out.push('</g>');
 
   out.push('<g class="chart__labels" aria-hidden="true">');
-  for (const l of lines.filter((t) => t.label)) {
+  for (const l of [...lines, ...curveEnds].filter((t) => t.label)) {
     const atStart = l.labelAt === 'start';
     const px = x(atStart ? l.x1 : l.x2);
     const py = y(atStart ? l.y1 : l.y2);
