@@ -450,3 +450,14 @@ test('bit profile draws, for every bit, the observed proportion, its exact expec
   const frame = frameOf(svg);
   for (const m of svg.matchAll(/class="chart__point" cx="([\d.]+)" cy="([\d.]+)"/g)) assert.ok(inside(frame, Number(m[1]), Number(m[2])));
 });
+
+test('a scatter series with mark none draws its path without points, and the other marks are unchanged', () => {
+  const points = [{ x: 0, y: 1 }, { x: 1, y: 2 }, { x: 2, y: 1.5 }];
+  const base = { id: 'mn', title: 'T', desc: 'D', xDomain: [0, 2], yDomain: [0, 3] };
+  const path = renderScatter({ ...base, series: [{ key: 'p', points, connect: true, mark: 'none' }] });
+  assert.equal(count(path, 'class="chart__trace chart__trace--path"'), 1);
+  assert.equal(count(path, '<circle'), 0);
+  const dotted = renderScatter({ ...base, series: [{ key: 'p', points, connect: true }] });
+  assert.equal(count(dotted, 'class="chart__trace"'), 1);
+  assert.equal(count(dotted, '<circle class="chart__point"'), 3);
+});
