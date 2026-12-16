@@ -913,7 +913,8 @@ function ticksWithin(min, max, target) {
  * A scatter plot on linear axes. Each series is a list of points { x, y };
  * a missing value (y null, undefined or not finite) draws no point and breaks
  * the connecting line. Points are plot red, or open ink rings with
- * mark: 'ring'; connect: true joins consecutive points with an ink line.
+ * mark: 'ring'; connect: true joins consecutive points with an ink line, and with mark: 'none'
+ * the line is drawn alone (a simulated path), in the class chart__trace--path.
  * Points of one series that land on the same position (to 0.1 px) are drawn
  * once, so a dense cloud does not repeat identical marks.
  * Options: identity draws the dashed line y = x; vMarks draws dashed vertical
@@ -927,7 +928,7 @@ function ticksWithin(min, max, target) {
  * wherever a point is missing or leaves the domain, and labelled like the lines at their first or
  * last drawn point.
  * @param {{ id: string, title: string, desc: string,
- *   series: { key: string, label?: string, points: { x: number, y: number|null }[], connect?: boolean, mark?: 'point'|'ring' }[],
+ *   series: { key: string, label?: string, points: { x: number, y: number|null }[], connect?: boolean, mark?: 'point'|'ring'|'none' }[],
  *   xDomain?: [number, number], yDomain?: [number, number], identity?: boolean, vMarks?: { x: number, label: string }[],
  *   legend?: boolean, square?: boolean, width?: number, height?: number, xLabel?: string, yLabel?: string, radius?: number,
  *   lines?: { x1: number, y1: number, x2: number, y2: number, label?: string, dash?: string, labelAt?: 'start'|'end', labelSide?: 'above'|'below' }[],
@@ -1003,8 +1004,9 @@ export function renderScatter({
         d += `${pen}${round(x(p.x))},${round(y(p.y))}`;
         pen = 'L';
       }
-      if (d) out.push(`<path class="chart__trace" d="${d}"/>`);
+      if (d) out.push(`<path class="chart__trace${s.mark === 'none' ? ' chart__trace--path' : ''}" d="${d}"/>`);
     }
+    if (s.mark === 'none') continue;
     const cls = s.mark === 'ring' ? 'chart__point chart__point--ring' : 'chart__point';
     const seen = new Set();
     for (const p of s.points) {

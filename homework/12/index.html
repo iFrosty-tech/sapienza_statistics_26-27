@@ -1,0 +1,1022 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <!-- @include partials/head-meta.html -->
+    <title>{{hw.label}}: {{hw.title}} · {{site.course}} {{site.academicYear}} · {{site.author}}</title>
+    <meta name="description" content="{{hw.abstract}}" />
+    <script type="module" src="/src/hw12.js"></script>
+  </head>
+  <body class="page page--homework">
+    <!-- @include partials/site-header.html -->
+
+    <main id="main" class="sheet sheet--read">
+      <!-- @include partials/homework-header.html -->
+
+      <div class="read-layout">
+        <nav class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title" class="toc__title">Contents</h2>
+          <ol>
+            <li><a href="#s1"><span class="toc__sec">§1</span> Problem statement</a></li>
+            <li><a href="#s2"><span class="toc__sec">§2</span> Exercise 1: from the random walk to diffusions</a></li>
+            <li><a href="#s3"><span class="toc__sec">§3</span> Geometric Brownian motion</a></li>
+            <li><a href="#s4"><span class="toc__sec">§4</span> The Ornstein–Uhlenbeck process</a></li>
+            <li><a href="#s5"><span class="toc__sec">§5</span> The simulation and its checks</a></li>
+            <li><a href="#s6"><span class="toc__sec">§6</span> Comparing the trajectories</a></li>
+            <li><a href="#s7"><span class="toc__sec">§7</span> Exercise 2: the Poisson limit of the multinomial law</a></li>
+            <li><a href="#s8"><span class="toc__sec">§8</span> How fast the limit is reached</a></li>
+            <li><a href="#s9"><span class="toc__sec">§9</span> Exercise 3: Markov's inequality</a></li>
+            <li><a href="#s10"><span class="toc__sec">§10</span> Chebyshev's inequality</a></li>
+            <li><a href="#s11"><span class="toc__sec">§11</span> Conclusion</a></li>
+            <li><a href="#references"><span class="toc__sec">Ref.</span> References</a></li>
+            <li><a href="#appendix"><span class="toc__sec">App.</span> Parameters</a></li>
+          </ol>
+        </nav>
+
+        <article class="prose">
+          <!-- ===================================================== §1 -->
+          <section class="hw-section" id="s1" aria-labelledby="s1-title">
+            <h2 id="s1-title"><a class="section-anchor" href="#s1" aria-label="Section 1, link to this section">§1</a> Problem statement</h2>
+            <p>The assignment consists of three exercises.</p>
+            <ol>
+              <li>
+                <strong>Exercise 1.</strong> Modify the previous simulation to generate (1) geometric Brownian motion and (2) mean-reverting
+                (Ornstein–Uhlenbeck) processes, and compare their trajectories.
+              </li>
+              <li>
+                <strong>Exercise 2.</strong> Show that the Poisson distribution is the limiting distribution of the multinomial distribution as
+                <span data-tex>n \to \infty</span>, while keeping <span data-tex>\lambda</span> fixed.
+              </li>
+              <li>
+                <strong>Exercise 3.</strong> Prove Markov's and Chebyshev's inequalities, optionally extending the argument to continuous
+                distributions.
+              </li>
+            </ol>
+            <p>
+              The simulation that the first exercise modifies is the random walk of homework 3, in which each of
+              <span data-tex>m</span> attackers adds an increment <span data-tex>X_i = \pm 1</span> to a score after each system and the
+              normalised score <span data-tex>S_k/\sqrt{n}</span> was shown to converge to the normal law. Section 2 turns that walk into
+              Brownian motion and then, by changing one line of its update, into the two processes of the exercise; their exact laws are
+              derived in §3 and §4 from the walk itself, the simulation is checked against them in §5, and the trajectories are compared in
+              §6. Sections 7 and 8 answer the second exercise, with two proofs of the limit and a measure of how fast it is reached, and
+              §9 and §10 the third, for discrete, continuous and general laws. Every table, figure and number on the page is produced when
+              the site is built, by <code>src/lib/diffusions.js</code>, <code>src/lib/multinomial.js</code> and
+              <code>src/lib/inequalities.js</code>, and nothing is typed in by hand.
+            </p>
+          </section>
+
+          <!-- ===================================================== §2 -->
+          <section class="hw-section" id="s2" aria-labelledby="s2-title">
+            <h2 id="s2-title"><a class="section-anchor" href="#s2" aria-label="Section 2, link to this section">§2</a> Exercise 1: from the random walk to diffusions</h2>
+            <p>
+              In homework 3 a score was updated additively, <span data-tex>S_{k+1} = S_k + X_{k+1}</span>, with independent Rademacher
+              increments, <span data-tex>P(X_i = 1) = P(X_i = -1) = 1/2</span>. Divide time into steps of length
+              <span data-tex>\Delta</span>, so that step <span data-tex>k</span> ends at <span data-tex>t_k = k\Delta</span>, and give each
+              step the size <span data-tex>\sqrt{\Delta}</span>:
+            </p>
+            <div class="equation" id="eq-1">
+              <div data-tex-display>
+                W(t_k) = \sqrt{\Delta}\,(X_1 + \dots + X_k) = \sum_{j=0}^{k-1} \Delta W_j, \qquad \Delta W_j = \sqrt{\Delta}\,X_{j+1}.
+              </div>
+              <span class="equation__no">(1)</span>
+            </div>
+            <p>
+              The increments over disjoint intervals are independent, have mean zero and variance equal to the length of the interval, and
+              by the central limit theorem of homework 3 the value at a fixed time, <span data-tex>W(t) = \sqrt{t}\,S_k/\sqrt{k}</span>, tends
+              to the normal law <span data-tex>N(0, t)</span> as <span data-tex>\Delta \to 0</span>. Donsker's theorem (1951) strengthens
+              this to whole paths: the rescaled walk converges in law to <strong>Brownian motion</strong>, the process with
+              <span data-tex>W(0) = 0</span>, continuous paths and independent increments <span data-tex>W(t) - W(s) \sim N(0, t - s)</span>.
+              The same grid can also be driven by Gaussian increments <span data-tex>\Delta W_j = \sqrt{\Delta}\,Z_j</span>,
+              <span data-tex>Z_j \sim N(0, 1)</span>, which give Brownian motion exactly at the grid times; the simulations below use both.
+            </p>
+            <p>
+              Brownian motion is the walk; the two processes of the exercise are walks whose steps depend on where the walk is. A
+              <strong>stochastic differential equation</strong>
+            </p>
+            <div class="equation" id="eq-2">
+              <div data-tex-display>dY(t) = a\bigl(Y(t)\bigr)\,dt + b\bigl(Y(t)\bigr)\,dW(t)</div>
+              <span class="equation__no">(2)</span>
+            </div>
+            <p>
+              says that over a short time <span data-tex>\Delta</span> the process moves by a deterministic <i>drift</i>
+              <span data-tex>a(Y)\Delta</span> plus a random step <span data-tex>b(Y)\,\Delta W</span> scaled by the <i>diffusion
+              coefficient</i>. Its <strong>Euler–Maruyama scheme</strong> (Kloeden &amp; Platen, 1992) is that statement taken literally on
+              the grid,
+            </p>
+            <div class="equation" id="eq-3">
+              <div data-tex-display>Y_{k+1} = Y_k + a(Y_k)\,\Delta + b(Y_k)\,\Delta W_k,</div>
+              <span class="equation__no">(3)</span>
+            </div>
+            <p>
+              and the walk of homework 3 is the case <span data-tex>a = 0</span>, <span data-tex>b = 1</span>. The modification asked for is
+              therefore a change of the two coefficients and nothing else:
+            </p>
+            <div class="data-table--scroll" tabindex="0" role="region" aria-label="The three models as drift and diffusion coefficients">
+              <table class="data-table data-table--hw04 data-table--compact data-table--math">
+                <thead>
+                  <tr>
+                    <th scope="col">Process</th>
+                    <th scope="col">Drift <span data-tex>a(y)</span></th>
+                    <th scope="col">Diffusion <span data-tex>b(y)</span></th>
+                    <th scope="col">Update (3)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Brownian motion (the walk)</th>
+                    <td><span data-tex>0</span></td>
+                    <td><span data-tex>1</span></td>
+                    <td><span data-tex>W_{k+1} = W_k + \Delta W_k</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Geometric Brownian motion</th>
+                    <td><span data-tex>\mu y</span></td>
+                    <td><span data-tex>\sigma y</span></td>
+                    <td><span data-tex>S_{k+1} = S_k\,(1 + \mu\Delta + \sigma\,\Delta W_k)</span></td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Ornstein–Uhlenbeck</th>
+                    <td><span data-tex>\theta(m - y)</span></td>
+                    <td><span data-tex>\sigma</span></td>
+                    <td><span data-tex>X_{k+1} = X_k + \theta(m - X_k)\Delta + \sigma\,\Delta W_k</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p>
+              In geometric Brownian motion the steps are proportional to the level, so the process moves by percentages and not by units;
+              in the Ornstein–Uhlenbeck process the steps have a fixed size, but the drift pushes the process back towards the level
+              <span data-tex>m</span> with a force proportional to the distance. Listing 1 is the code that runs: the one update shared by all
+              three models and the two lines that distinguish them.
+            </p>
+            <figure class="listing-figure" aria-labelledby="listing1-caption">
+              <figcaption id="listing1-caption">
+                <span class="table-figure__no">Listing 1.</span>The three models and the Euler–Maruyama update, with the line numbers of
+                <code>src/lib/diffusions.js</code>. The marked lines, the drift and the diffusion coefficient, are the whole modification
+                of the walk.
+              </figcaption>
+              <pre class="listing" tabindex="0" role="region" aria-labelledby="listing1-caption"><code><!-- @figure id=listing --></code></pre>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §3 -->
+          <section class="hw-section" id="s3" aria-labelledby="s3-title">
+            <h2 id="s3-title"><a class="section-anchor" href="#s3" aria-label="Section 3, link to this section">§3</a> Geometric Brownian motion</h2>
+            <p>
+              Geometric Brownian motion is the solution of <span data-tex>dS = \mu S\,dt + \sigma S\,dW</span>, with
+              <span data-tex>S(0) = S_0 \gt 0</span>, a drift rate <span data-tex>\mu</span> and a volatility
+              <span data-tex>\sigma \gt 0</span>. Its relative changes <span data-tex>dS/S</span> have a constant mean and a constant spread,
+              which is why it was proposed for the prices of shares (Samuelson, 1965) and became the model of Black and Scholes (1973).
+            </p>
+            <p>
+              <strong>Proposition 1.</strong> <span data-tex>S(t) = S_0 \exp\bigl((\mu - \tfrac12\sigma^2)\,t + \sigma W(t)\bigr)</span>.
+              Hence <span data-tex>\ln S(t) \sim N\bigl(\ln S_0 + (\mu - \tfrac12\sigma^2)t,\ \sigma^2 t\bigr)</span>, so that
+              <span data-tex>S(t)</span> is log-normal, never negative, with
+            </p>
+            <div class="equation" id="eq-4">
+              <div data-tex-display>
+                E[S(t)] = S_0 e^{\mu t}, \qquad \operatorname{Var}[S(t)] = S_0^2 e^{2\mu t}\bigl(e^{\sigma^2 t} - 1\bigr), \qquad
+                \operatorname{med}[S(t)] = S_0 e^{(\mu - \sigma^2/2)\,t}.
+              </div>
+              <span class="equation__no">(4)</span>
+            </div>
+            <h3 id="s3-1">3.1 Proof from the walk</h3>
+            <p>
+              The proof needs no stochastic calculus beyond the walk. After <span data-tex>K</span> steps of (3) the process is a product,
+              <span data-tex>S_K = S_0 \prod_{k \lt K} (1 + x_k)</span> with <span data-tex>x_k = \mu\Delta + \sigma\,\Delta W_k</span>, and
+              its logarithm is a sum. For <span data-tex>|x| \le \tfrac12</span>, Taylor's theorem gives
+              <span data-tex>\ln(1 + x) = x - \tfrac12 x^2 + r(x)</span> with <span data-tex>|r(x)| \le 3|x|^3</span>, so
+            </p>
+            <div class="equation" id="eq-5">
+              <div data-tex-display>
+                \ln \frac{S_K}{S_0} = \sum_{k \lt K} x_k - \frac12 \sum_{k \lt K} x_k^2 + \sum_{k \lt K} r(x_k).
+              </div>
+              <span class="equation__no">(5)</span>
+            </div>
+            <p>
+              With <span data-tex>t = K\Delta</span>, the first sum is <span data-tex>\mu t + \sigma W(t)</span> exactly. In the second,
+              <span data-tex>x_k^2 = \sigma^2 (\Delta W_k)^2 + 2\mu\sigma\Delta\,\Delta W_k + \mu^2\Delta^2</span>; for Rademacher steps
+              <span data-tex>(\Delta W_k)^2 = \Delta</span> exactly, so <span data-tex>\sum (\Delta W_k)^2 = t</span>, and for Gaussian steps
+              the sum has mean <span data-tex>t</span> and variance <span data-tex>2\Delta t</span>, so it tends to <span data-tex>t</span> in
+              mean square: this is the <i>quadratic variation</i> of Brownian motion. The other two terms sum to
+              <span data-tex>2\mu\sigma\Delta\,W(t) + \mu^2\Delta t \to 0</span>. Finally <span data-tex>|x_k|</span> is of order <span data-tex>\sqrt{\Delta}</span>, so the remainder is at most
+              <span data-tex>3\sum |x_k|^3</span>, whose mean is of order <span data-tex>K\Delta^{3/2} = t\sqrt{\Delta}</span>. As <span data-tex>\Delta \to 0</span>,
+            </p>
+            <div class="equation" id="eq-6">
+              <div data-tex-display>\ln \frac{S_K}{S_0} \;\longrightarrow\; \mu t + \sigma W(t) - \tfrac12\sigma^2 t,</div>
+              <span class="equation__no">(6)</span>
+            </div>
+            <p>
+              which is the proposition. The correction <span data-tex>-\tfrac12\sigma^2 t</span> is the one feature that ordinary calculus
+              would miss: a step up by <span data-tex>\sigma\sqrt{\Delta}</span> followed by a step down by the same amount leaves the
+              product at <span data-tex>1 - \sigma^2\Delta</span>, not at 1, and over <span data-tex>t/\Delta</span> steps these losses add to
+              <span data-tex>\tfrac12\sigma^2 t</span> in the logarithm. It is Itô's formula,
+              <span data-tex>d \ln S = dS/S - \tfrac12 (dS)^2/S^2</span> with <span data-tex>(dW)^2 = dt</span>, seen on the grid
+              (Øksendal, 2003, §5.1).
+            </p>
+            <p>
+              The moments (4) follow from the normal moment generating function, <span data-tex>E[e^{\sigma W(t)}] = e^{\sigma^2 t/2}</span>:
+              <span data-tex>E[S(t)] = S_0 e^{(\mu - \sigma^2/2)t} e^{\sigma^2 t/2} = S_0 e^{\mu t}</span>, and
+              <span data-tex>E[S(t)^2] = S_0^2 e^{(2\mu - \sigma^2)t} e^{2\sigma^2 t} = S_0^2 e^{(2\mu + \sigma^2) t}</span>. The median is the
+              exponential of the median of the logarithm. ∎
+            </p>
+            <h3 id="s3-2">3.2 The mean and the typical path</h3>
+            <p>
+              Because the logarithm grows at the rate <span data-tex>\nu = \mu - \tfrac12\sigma^2</span> while the mean grows at the rate
+              <span data-tex>\mu</span>, the mean of geometric Brownian motion is not what a typical path does. With the parameters of this
+              page, <span data-tex>\mu =</span> {{fig.params.mu}} and <span data-tex>\sigma =</span> {{fig.params.sigma}}, the typical growth
+              rate is <span data-tex>\nu =</span> {{fig.gbm.nu}}, and at <span data-tex>T =</span> {{fig.params.T}} the mean is
+              {{fig.gbm.mean}} while the median is {{fig.gbm.median}}; {{fig.gbm.below}} of the paths end below their starting value. With
+              <span data-tex>\sigma =</span> {{fig.gbm.sigmaHigh}} the rate <span data-tex>\nu =</span> {{fig.gbm.nuHigh}} is negative: the
+              mean still grows as <span data-tex>e^{\mu t}</span> and reaches {{fig.gbm.highMean50}} at <span data-tex>t = 50</span>, but the
+              median falls to {{fig.gbm.highMedian50}}, and the share of paths below the start rises from {{fig.gbm.highBelow5}} at
+              <span data-tex>t = 5</span> to {{fig.gbm.highBelow50}} at <span data-tex>t = 50</span>, and to 1 as
+              <span data-tex>t \to \infty</span>, since <span data-tex>P(S(t) \lt S_0) = \Phi(-\nu\sqrt{t}/\sigma)</span>. Almost every path
+              then tends to zero, while the mean is carried by ever rarer paths that grow ever larger.
+            </p>
+          </section>
+
+          <!-- ===================================================== §4 -->
+          <section class="hw-section" id="s4" aria-labelledby="s4-title">
+            <h2 id="s4-title"><a class="section-anchor" href="#s4" aria-label="Section 4, link to this section">§4</a> The Ornstein–Uhlenbeck process</h2>
+            <p>
+              The Ornstein–Uhlenbeck process solves <span data-tex>dX = \theta(m - X)\,dt + \sigma\,dW</span>, with
+              <span data-tex>X(0) = x_0</span>, a long-run mean <span data-tex>m</span>, a rate of reversion <span data-tex>\theta \gt 0</span>
+              and a volatility <span data-tex>\sigma</span>. It was introduced for the velocity of a particle slowed by friction
+              (Uhlenbeck &amp; Ornstein, 1930) and is the model of Vasicek (1977) for interest rates.
+            </p>
+            <p>
+              <strong>Proposition 2.</strong> <span data-tex>X(t)</span> is normal with
+            </p>
+            <div class="equation" id="eq-7">
+              <div data-tex-display>
+                E[X(t)] = m + (x_0 - m)\,e^{-\theta t}, \qquad \operatorname{Var}[X(t)] = \frac{\sigma^2}{2\theta}\bigl(1 - e^{-2\theta t}\bigr),
+              </div>
+              <span class="equation__no">(7)</span>
+            </div>
+            <p>
+              and as <span data-tex>t \to \infty</span> its law tends to the <strong>stationary law</strong>
+              <span data-tex>N\bigl(m, \sigma^2/(2\theta)\bigr)</span>, whatever <span data-tex>x_0</span>. In the stationary regime the
+              autocorrelation at lag <span data-tex>h</span> is <span data-tex>e^{-\theta |h|}</span>, and any deviation from
+              <span data-tex>m</span> halves on average in the <i>half-life</i> <span data-tex>\ln 2/\theta</span>.
+            </p>
+            <h3 id="s4-1">4.1 Proof from the walk</h3>
+            <p>
+              Write the update (3) for the deviation <span data-tex>D_k = X_k - m</span>: it is linear,
+              <span data-tex>D_{k+1} = a D_k + \sigma\,\Delta W_k</span> with <span data-tex>a = 1 - \theta\Delta</span>, and unrolling it,
+            </p>
+            <div class="equation" id="eq-8">
+              <div data-tex-display>X_K - m = a^K (x_0 - m) + \sigma \sum_{j \lt K} a^{K-1-j}\,\Delta W_j.</div>
+              <span class="equation__no">(8)</span>
+            </div>
+            <p>
+              The sum is a weighted sum of independent steps of mean zero and variance <span data-tex>\Delta</span>, so for every
+              <span data-tex>K</span>, and for either kind of step,
+            </p>
+            <div class="equation" id="eq-9">
+              <div data-tex-display>
+                E[X_K] = m + a^K (x_0 - m), \qquad \operatorname{Var}[X_K] = \sigma^2\Delta \sum_{j \lt K} a^{2j} = \sigma^2\Delta\,\frac{1 - a^{2K}}{1 - a^2}.
+              </div>
+              <span class="equation__no">(9)</span>
+            </div>
+            <p>
+              With <span data-tex>K = t/\Delta</span>, <span data-tex>a^K = (1 - \theta\Delta)^{t/\Delta} \to e^{-\theta t}</span> and
+              <span data-tex>\Delta/(1 - a^2) = 1/(2\theta - \theta^2\Delta) \to 1/(2\theta)</span>, which gives (7). The law is normal:
+              exactly for Gaussian steps, as a linear combination of independent normals, and in the limit for Rademacher steps, by
+              Lindeberg's central limit theorem, since no single weight <span data-tex>\sigma a^{K-1-j}\sqrt{\Delta}</span> carries a
+              non-vanishing share of the variance. For <span data-tex>s \lt t</span>, (8) started at time <span data-tex>s</span> gives
+              <span data-tex>X(t) - m = e^{-\theta(t-s)}(X(s) - m) + {}</span> a term independent of <span data-tex>X(s)</span>, hence
+              <span data-tex>\operatorname{Cov}(X(s), X(t)) = e^{-\theta(t - s)}\operatorname{Var}[X(s)]</span>, and in the stationary regime
+              the correlation is <span data-tex>e^{-\theta(t-s)}</span>. The mean deviation <span data-tex>(x_0 - m)e^{-\theta t}</span>
+              halves when <span data-tex>e^{-\theta t} = \tfrac12</span>. ∎
+            </p>
+            <p>
+              The continuous version of (8) is the solution
+              <span data-tex>X(t) = m + (x_0 - m)e^{-\theta t} + \sigma \int_0^t e^{-\theta(t-s)}\,dW(s)</span>, which the integrating factor
+              <span data-tex>e^{\theta t}</span> produces from the equation. It also gives an <strong>exact scheme</strong>: over one step,
+              <span data-tex>X_{k+1} = m + (X_k - m)e^{-\theta\Delta} + \sigma\sqrt{(1 - e^{-2\theta\Delta})/(2\theta)}\,Z_k</span>, with no
+              discretisation error at all when <span data-tex>Z_k</span> is standard normal. Geometric Brownian motion has its exact scheme
+              in Proposition 1, <span data-tex>S_{k+1} = S_k \exp\bigl(\nu\Delta + \sigma\,\Delta W_k\bigr)</span>.
+            </p>
+            <p>
+              With the parameters of this page, <span data-tex>x_0 = m =</span> {{fig.params.m}}, <span data-tex>\theta =</span>
+              {{fig.params.theta}} and <span data-tex>\sigma =</span> {{fig.params.ouSigma}}, the stationary standard deviation is
+              {{fig.ou.sd}}, the half-life {{fig.ou.halfLife}} units of time, and the correlation between values one unit apart
+              {{fig.ou.corr1}}. The volatility <span data-tex>\sigma =</span> {{fig.params.ouSigma}} is that of geometric Brownian motion at its
+              start, <span data-tex>0.3 \times 100</span>: the two processes leave the same point with steps of the same size, and only the
+              drift and the way the diffusion coefficient changes with the level set them apart.
+            </p>
+          </section>
+
+          <!-- ===================================================== §5 -->
+          <section class="hw-section" id="s5" aria-labelledby="s5-title">
+            <h2 id="s5-title"><a class="section-anchor" href="#s5" aria-label="Section 5, link to this section">§5</a> The simulation and its checks</h2>
+            <p>
+              Each path draws one sequence of {{fig.params.steps}} increments on <span data-tex>[0, T]</span>, <span data-tex>T =</span>
+              {{fig.params.T}}, with <span data-tex>\Delta = 1/</span>{{fig.params.stepsPerUnit}}, and the same increments drive four
+              processes: the Euler scheme (3) of each model and its exact scheme. Two ensembles of {{fig.params.paths}} paths are simulated,
+              one with the Rademacher steps of homework 3 and one with Gaussian steps. Figure 1 shows one path of the walk and the two
+              processes it drives: the same ups and downs are visible in all three panels, amplified at high levels in geometric Brownian
+              motion and damped towards <span data-tex>m</span> in the Ornstein–Uhlenbeck process.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig1-title">
+              <div class="chart-figure__canvas"><!-- @figure id=drive --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig1-title">
+                  <span class="pplot__fig-no">Figure 1.</span>One walk of homework 3 and the two diffusions it drives
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  (a) The Rademacher walk rescaled by <span data-tex>\sqrt{\Delta}</span>. (b) The Euler path of geometric Brownian motion
+                  driven by its steps, with the exact mean <span data-tex>S_0 e^{\mu t}</span> (dashed). (c) The Euler path of the
+                  Ornstein–Uhlenbeck process driven by the same steps, with <span data-tex>m</span> (dashed) and the band
+                  <span data-tex>m \pm 2\sigma/\sqrt{2\theta}</span> that holds 95% of the stationary law (dotted). Each panel has its own
+                  vertical scale.
+                </p>
+              </figcaption>
+            </figure>
+            <h3 id="s5-1">5.1 The values at the horizon</h3>
+            <p>
+              Table 1 compares the values at <span data-tex>T</span> with the exact laws of Propositions 1 and 2, by their moments and by the
+              Kolmogorov–Smirnov test of homework 9, whose statistic <span data-tex>D_n</span> is the largest gap between the empirical and
+              the exact distribution functions; with {{fig.params.paths}} values, a gap above {{fig.ks.noise}} is significant at 5%. Every
+              mean and standard deviation agrees with the exact value within its Monte Carlo error. The tests accept six of the eight
+              samples and reject, with <span data-tex>p</span> as small as {{fig.ks.pmin}}, the two values of geometric Brownian motion driven by
+              Rademacher steps. The rejection is a property of the walk, not of the scheme: after {{fig.params.steps}} steps of
+              <span data-tex>\pm\sqrt{\Delta}</span>, <span data-tex>W(T)</span> takes only {{fig.ks.values}} values, the central one with
+              probability {{fig.ks.atomFull}}, and a variable with an atom of mass <span data-tex>w</span> lies at a Kolmogorov distance of at
+              least <span data-tex>w/2</span>, here {{fig.ks.atom}}, from any continuous law. Both schemes of geometric Brownian motion are functions of <span data-tex>W(T)</span> alone and
+              inherit its atoms; the Ornstein–Uhlenbeck sum (8) weights each step differently and has no atom of any appreciable size. The discreteness disappears at
+              the rate <span data-tex>1/\sqrt{K}</span> of the Berry–Esseen bound of homework 3.
+            </p>
+            <figure class="table-figure" aria-labelledby="table1-caption">
+              <figcaption id="table1-caption">
+                <span class="table-figure__no">Table 1.</span>The values at <span data-tex>T =</span> {{fig.params.T}} of {{fig.params.paths}}
+                paths of each process, for each kind of increment and each scheme, against the exact log-normal and normal laws (4) and (7).
+                <span data-tex>D_n</span> and <span data-tex>p</span>: the Kolmogorov–Smirnov test against the exact distribution function.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table1-caption"><!-- @figure id=moments --></div>
+            </figure>
+            <h3 id="s5-2">5.2 The error of the Euler scheme</h3>
+            <p>
+              The first two moments of the Euler scheme can be computed exactly, for either kind of step, since only the mean and the
+              variance of the steps enter: <span data-tex>E[S_K] = S_0(1 + \mu\Delta)^K</span> and
+              <span data-tex>E[S_K^2] = S_0^2\bigl((1 + \mu\Delta)^2 + \sigma^2\Delta\bigr)^K</span> for geometric Brownian motion, and (9) for
+              the Ornstein–Uhlenbeck process, whose stationary variance under the scheme is
+              <span data-tex>\sigma^2/\bigl(\theta(2 - \theta\Delta)\bigr)</span>. Table 2 sets them against the exact values. The error is of
+              order <span data-tex>\Delta</span>: at <span data-tex>\Delta = 1/</span>{{fig.params.stepsPerUnit}} the standard deviations are
+              off by {{fig.euler.fineGbmErr}} and {{fig.euler.fineOuErr}} in relative terms, far below the Monte Carlo error of Table 1. For
+              coarse steps the scheme fails in a way the exact solution does not. With <span data-tex>\Delta = 1/4</span> the stationary
+              standard deviation of the Ornstein–Uhlenbeck scheme is {{fig.euler.quarterOu}} instead of {{fig.ou.sd}}, and with
+              <span data-tex>\theta\Delta \ge 2</span> the factor <span data-tex>|a| = |1 - \theta\Delta| \ge 1</span> no longer shrinks the
+              deviations: the scheme overshoots <span data-tex>m</span> by more than it started from, and its variance grows without bound.
+            </p>
+            <figure class="table-figure" aria-labelledby="table2-caption">
+              <figcaption id="table2-caption">
+                <span class="table-figure__no">Table 2.</span>The exact mean and standard deviation of the Euler scheme for several steps
+                <span data-tex>\Delta</span>, against those of the diffusion. Left: geometric Brownian motion at <span data-tex>T =</span>
+                {{fig.params.T}}. Right: the stationary standard deviation of the Ornstein–Uhlenbeck scheme, which exists only for
+                <span data-tex>\theta\Delta \lt 2</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table2-caption"><!-- @figure id=euler --></div>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §6 -->
+          <section class="hw-section" id="s6" aria-labelledby="s6-title">
+            <h2 id="s6-title"><a class="section-anchor" href="#s6" aria-label="Section 6, link to this section">§6</a> Comparing the trajectories</h2>
+            <p>
+              Figure 2 draws five paths of each process on the same scale, with the exact mean and the exact 5% and 95% quantiles, and the
+              empirical quantiles of the {{fig.params.paths}} paths. Figures 3 and 4 isolate the two features that set the processes apart,
+              the spread and the pull, and Table 3 measures them.
+            </p>
+            <figure class="chart-figure chart-figure--fan" aria-labelledby="fig2-title">
+              <div class="chart-figure__canvas"><!-- @figure id=fans --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig2-title">
+                  <span class="pplot__fig-no">Figure 2.</span>Paths and quantile bands of the two processes, on a common scale
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Red: five paths of each process, driven by Rademacher steps. Ink: the exact mean (solid) and the exact 5% and 95% quantiles
+                  (dashed). Rings: the empirical 5% and 95% quantiles of {{fig.params.paths}} paths at every multiple of 0.2. At
+                  <span data-tex>T</span> the band of geometric Brownian motion runs from {{fig.gbm.q05}} to {{fig.gbm.q95}}; that of the
+                  Ornstein–Uhlenbeck process has kept the width it reached in the first unit of time.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="chart-figure" aria-labelledby="fig3-title">
+              <div class="chart-figure__canvas"><!-- @figure id=spread --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig3-title">
+                  <span class="pplot__fig-no">Figure 3.</span>The standard deviation across paths as time passes
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Points and rings: the standard deviation of the {{fig.params.paths}} simulated values at each record time. Curves: the exact
+                  values from (4) and (7). The spread of geometric Brownian motion grows like
+                  <span data-tex>S_0 e^{\mu t}\sqrt{e^{\sigma^2 t} - 1}</span>; that of the Ornstein–Uhlenbeck process approaches
+                  <span data-tex>\sigma/\sqrt{2\theta} =</span> {{fig.ou.sd}} and stays there.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="chart-figure" aria-labelledby="fig4-title">
+              <div class="chart-figure__canvas"><!-- @figure id=pull --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig4-title">
+                  <span class="pplot__fig-no">Figure 4.</span>The Ornstein–Uhlenbeck process forgets where it started
+                  <span class="pplot__provenance">Simulated</span>
+                </p>
+                <p>
+                  Four Euler paths started at 40, 70, 130 and 160 (red), with their exact means
+                  <span data-tex>m + (x_0 - m)e^{-\theta t}</span> (ink) and the stationary band <span data-tex>m \pm 2\sigma/\sqrt{2\theta}</span>
+                  (dotted), from {{fig.ou.bandLow}} to {{fig.ou.bandHigh}}. Each deviation halves every {{fig.ou.halfLife}} units of time.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="table-figure" aria-labelledby="table3-caption">
+              <figcaption id="table3-caption">
+                <span class="table-figure__no">Table 3.</span>Features of {{fig.params.paths}} Euler paths of each process on
+                <span data-tex>[0, T]</span>, driven by Rademacher steps, against their exact values.
+                <span data-tex>\bar{Y}_T = \frac{1}{T}\int_0^T Y(t)\,dt</span> is the time average of a path. The exact probability that
+                geometric Brownian motion reaches {{fig.params.barrier}} assumes a path watched continuously; the Ornstein–Uhlenbeck process
+                has no closed form for it.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table3-caption"><!-- @figure id=features --></div>
+            </figure>
+            <p>The comparison can be summarised in five contrasts.</p>
+            <ol>
+              <li>
+                <strong>Multiplicative against additive noise.</strong> The steps of geometric Brownian motion scale with its level: a path
+                that has doubled moves twice as much (Figure 1b), and the law of <span data-tex>S(T)</span> is skewed, with a mean
+                ({{fig.gbm.mean}}) above its median ({{fig.gbm.median}}) and a long upper tail. The Ornstein–Uhlenbeck process moves by steps
+                of one size at every level and its law is symmetric. Geometric Brownian motion can never become negative; the
+                Ornstein–Uhlenbeck process can, although with these parameters it would need a fall of more than six stationary standard
+                deviations.
+              </li>
+              <li>
+                <strong>Growth against stationarity.</strong> The spread of geometric Brownian motion grows exponentially (Figure 3), to
+                {{fig.gbm.sd}} at <span data-tex>T</span>, and its law never settles. The Ornstein–Uhlenbeck process reaches its stationary
+                law within about one unit of time and keeps it: its standard deviation at <span data-tex>T</span> is {{fig.ou.simSd}} against
+                {{fig.ou.exactSd}}.
+              </li>
+              <li>
+                <strong>Memory.</strong> A deviation of geometric Brownian motion is permanent: from wherever a path stands, its
+                expected future is <span data-tex>E[S(t) \mid S(s)] = S(s)\,e^{\mu(t - s)}</span>, so a fall is never made good on average. A deviation of the Ornstein–Uhlenbeck process decays exponentially, with
+                half-life {{fig.ou.halfLife}} (Figure 4). The paths of Figure 2 cross the mean again and again on the right and seldom on the
+                left.
+              </li>
+              <li>
+                <strong>Time averages.</strong> Because the Ornstein–Uhlenbeck process forgets, the average of one path over time is close
+                to the long-run mean: across paths, <span data-tex>\bar{X}_T</span> has a standard deviation of {{fig.ou.avgSd}} (exact
+                {{fig.ou.avgSdExact}}), a fraction of the {{fig.ou.sd}} of a single value, and it tends to zero as
+                <span data-tex>T</span> grows. The process is <i>ergodic</i>: one long path reveals its law. The time average of geometric
+                Brownian motion varies across paths by {{fig.gbm.avgSd}} and has no limit to converge to.
+              </li>
+              <li>
+                <strong>Excursions.</strong> {{fig.gbm.barrier}} of the paths of geometric Brownian motion fall to
+                {{fig.params.barrier}}, half their starting value, before <span data-tex>T</span> ({{fig.gbm.simBarrier}} in the
+                simulation, which looks only at the grid times and so misses brief crossings), against {{fig.ou.barrier}} for the
+                Ornstein–Uhlenbeck process, which is pulled back long before it gets there.
+              </li>
+            </ol>
+            <h3 id="s6-1">6.1 Can the pull be seen in one path?</h3>
+            <p>
+              A natural test of mean reversion regresses each value on the previous one, <span data-tex>Y_{k+1} = c + bY_k + e_k</span>: for
+              the Ornstein–Uhlenbeck process <span data-tex>b = e^{-\theta\Delta}</span>, so <span data-tex>\hat\theta = -\ln \hat{b}/\Delta</span>
+              estimates the rate of reversion, and for geometric Brownian motion
+              <span data-tex>E[S_{k+1} \mid S_k] = (1 + \mu\Delta)S_k</span>, a slope above one and a negative rate. Table 4 applies the
+              estimate to {{fig.params.reversionPaths}} paths of each process, of three lengths. On paths of length 5 it fails twice. For the
+              Ornstein–Uhlenbeck process the estimate averages {{fig.rev.ou5}} instead of {{fig.params.theta}}: its bias,
+              {{fig.rev.ouBias5}}, {{fig.rev.ouBias20}} and {{fig.rev.ouBias100}} at <span data-tex>T = 5, 20, 100</span>, falls in proportion
+              to <span data-tex>1/T</span>, as the analysis of short-sample estimators of the reversion rate by Tang and Chen (2009) leads one
+              to expect. For geometric Brownian motion
+              it averages {{fig.rev.gbm5}}, positive in {{fig.rev.gbmPositive5}} of the paths: least squares finds a reversion that is not
+              there, because near a unit root the slope is biased downwards by an amount of order <span data-tex>1/T</span> (Dickey &amp;
+              Fuller, 1979). Only on long paths do the two processes separate, the first estimate converging to
+              <span data-tex>\theta</span> ({{fig.rev.ou100}} at <span data-tex>T = 100</span>) and the second falling towards zero
+              ({{fig.rev.gbm100}}). The difference between the trajectories is plain in an ensemble and in the exact laws; in a single short
+              path it is not.
+            </p>
+            <figure class="table-figure" aria-labelledby="table4-caption">
+              <figcaption id="table4-caption">
+                <span class="table-figure__no">Table 4.</span>The rate of reversion <span data-tex>\hat\theta = -\ln\hat{b}/\Delta</span>
+                estimated by least squares on each of {{fig.params.reversionPaths}} exact paths of each process, for three lengths
+                <span data-tex>T</span>, with <span data-tex>\Delta = 1/50</span>: its mean, its standard deviation and the share of positive
+                estimates, which signal reversion.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table4-caption"><!-- @figure id=reversion --></div>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §7 -->
+          <section class="hw-section" id="s7" aria-labelledby="s7-title">
+            <h2 id="s7-title"><a class="section-anchor" href="#s7" aria-label="Section 7, link to this section">§7</a> Exercise 2: the Poisson limit of the multinomial law</h2>
+            <p>
+              Consider <span data-tex>n</span> independent trials, each falling in one of <span data-tex>k + 1</span> categories: category
+              <span data-tex>i \in \{1, \dots, k\}</span> with probability <span data-tex>p_i</span> and category 0, "none of them", with
+              probability <span data-tex>p_0 = 1 - p_1 - \dots - p_k</span>. The counts <span data-tex>N = (N_1, \dots, N_k)</span> of the
+              first <span data-tex>k</span> categories have the <strong>multinomial law</strong>
+            </p>
+            <div class="equation" id="eq-10">
+              <div data-tex-display>
+                P(N = x) = \frac{n!}{x_1! \cdots x_k!\,(n - s)!}\,p_1^{x_1} \cdots p_k^{x_k}\,p_0^{\,n - s}, \qquad s = x_1 + \dots + x_k \le n.
+              </div>
+              <span class="equation__no">(10)</span>
+            </div>
+            <p>
+              Keeping <span data-tex>\lambda</span> fixed means that each category keeps a fixed expected count while the trials become more
+              numerous and each of them less likely to count: <span data-tex>p_i = \lambda_i/n</span>, so that
+              <span data-tex>E[N_i] = np_i = \lambda_i</span> for every <span data-tex>n</span>. Write
+              <span data-tex>\Lambda = \lambda_1 + \dots + \lambda_k</span>. For <span data-tex>k = 1</span> this is the binomial law and the
+              classical law of rare events; the trials can be the slots of the Bernoulli grid of homework 9, §6, each carrying an event of
+              one of <span data-tex>k</span> kinds.
+            </p>
+            <p>
+              <strong>Theorem 1.</strong> As <span data-tex>n \to \infty</span> with <span data-tex>\lambda_1, \dots, \lambda_k</span> fixed,
+              for every <span data-tex>x \in \{0, 1, 2, \dots\}^k</span>,
+            </p>
+            <div class="equation" id="eq-11">
+              <div data-tex-display>P(N = x) \longrightarrow \prod_{i=1}^{k} e^{-\lambda_i}\,\frac{\lambda_i^{x_i}}{x_i!}:</div>
+              <span class="equation__no">(11)</span>
+            </div>
+            <p>
+              the counts converge in law to <i>independent</i> Poisson variables of means <span data-tex>\lambda_1, \dots, \lambda_k</span>.
+            </p>
+            <h3 id="s7-1">7.1 First proof: the probabilities</h3>
+            <p>
+              Fix <span data-tex>x</span> and take <span data-tex>n \gt \max(s, \Lambda)</span>. Substituting
+              <span data-tex>p_i = \lambda_i/n</span> in (10) and collecting the powers of <span data-tex>n</span>,
+            </p>
+            <div class="equation" id="eq-12">
+              <div data-tex-display>
+                P(N = x) = \underbrace{\frac{n!}{(n - s)!\,n^{s}}}_{A_n} \cdot \underbrace{\prod_{i=1}^{k} \frac{\lambda_i^{x_i}}{x_i!}}_{\text{fixed}}
+                \cdot \underbrace{\Bigl(1 - \frac{\Lambda}{n}\Bigr)^{n - s}}_{B_n}.
+              </div>
+              <span class="equation__no">(12)</span>
+            </div>
+            <p>
+              The first factor is a product of <span data-tex>s</span> terms, each tending to 1:
+              <span data-tex>A_n = \prod_{j=0}^{s-1} (1 - j/n) \to 1</span>, since <span data-tex>s</span> does not grow with
+              <span data-tex>n</span>. For the last, <span data-tex>(1 - \Lambda/n)^n \to e^{-\Lambda}</span>, the limit that defines the
+              exponential, and <span data-tex>(1 - \Lambda/n)^{-s} \to 1</span>, so <span data-tex>B_n \to e^{-\Lambda}</span>. Hence
+              <span data-tex>P(N = x) \to e^{-\Lambda}\prod_i \lambda_i^{x_i}/x_i!</span>, and since
+              <span data-tex>e^{-\Lambda} = \prod_i e^{-\lambda_i}</span> the limit is the product (11). Convergence of the probabilities at
+              every point of a countable set to a probability law is convergence in law, and by Scheffé's lemma even in total variation. ∎
+            </p>
+            <h3 id="s7-2">7.2 Second proof: the generating function</h3>
+            <p>
+              The joint probability generating function of one trial is
+              <span data-tex>p_0 + \sum_i p_i z_i = 1 + \sum_i \lambda_i(z_i - 1)/n</span>, and the trials are independent, so
+            </p>
+            <div class="equation" id="eq-13">
+              <div data-tex-display>
+                E\Bigl[\prod_i z_i^{N_i}\Bigr] = \Bigl(1 + \frac{1}{n}\sum_{i} \lambda_i (z_i - 1)\Bigr)^{n} \longrightarrow
+                \exp\Bigl(\sum_i \lambda_i (z_i - 1)\Bigr) = \prod_{i} e^{\lambda_i (z_i - 1)},
+              </div>
+              <span class="equation__no">(13)</span>
+            </div>
+            <p>
+              for every <span data-tex>z \in [0, 1]^k</span>. The right-hand side is the generating function of independent Poisson variables:
+              it factorises over the categories, and each factor is the Poisson generating function
+              <span data-tex>e^{\lambda(z - 1)}</span>. By the continuity theorem for generating functions of variables with values in
+              <span data-tex>\{0, 1, 2, \dots\}^k</span> (Feller, 1968, §XI.6; Grimmett &amp; Stirzaker, 2020, §5.9), convergence of the
+              generating functions implies convergence in law. ∎
+            </p>
+            <p>
+              Two corollaries show what the limit does to the dependence between the counts. In the multinomial law the counts compete for
+              the same trials, <span data-tex>\operatorname{Cov}(N_i, N_j) = -np_ip_j = -\lambda_i\lambda_j/n</span> for
+              <span data-tex>i \ne j</span>, and <span data-tex>\operatorname{Var}(N_i) = \lambda_i(1 - \lambda_i/n)</span>; as
+              <span data-tex>n \to \infty</span> the covariance vanishes and the variance becomes equal to the mean, the signature of the
+              Poisson law. With <span data-tex>\lambda = (</span>{{fig.mult.l1}}, {{fig.mult.l2}}<span data-tex>)</span> the correlation of
+              <span data-tex>N_1</span> and <span data-tex>N_2</span> is {{fig.mult.corr10}} for <span data-tex>n = 10</span> and
+              {{fig.mult.corr1000}} for <span data-tex>n = 1000</span>.
+            </p>
+            <h3 id="s7-3">7.3 The distance from the limit</h3>
+            <p>
+              The <i>total variation distance</i> between two laws is the largest difference of the probabilities they give to the same
+              event, <span data-tex>d_{TV}(P, Q) = \sup_A |P(A) - Q(A)| = \tfrac12 \sum_x |P(x) - Q(x)|</span>. Two results make it
+              computable.
+            </p>
+            <p>
+              <strong>Proposition 3.</strong> The distance between the multinomial counts and the independent Poisson counts equals the
+              distance between the binomial law <span data-tex>\mathrm{Bin}(n, \Lambda/n)</span> of the total
+              <span data-tex>S = N_1 + \dots + N_k</span> and the Poisson law of mean <span data-tex>\Lambda</span>.
+            </p>
+            <p>
+              <i>Proof.</i> Given <span data-tex>S = s</span>, the multinomial counts split <span data-tex>s</span> by the multinomial law of
+              probabilities <span data-tex>\lambda_i/\Lambda</span>, since each of the <span data-tex>s</span> counted trials falls in category
+              <span data-tex>i</span> with probability <span data-tex>p_i/(1 - p_0) = \lambda_i/\Lambda</span>. Independent Poisson counts
+              given their sum split it by the same law, since
+              <span data-tex>\prod_i e^{-\lambda_i}\lambda_i^{x_i}/x_i! \,\big/\, e^{-\Lambda}\Lambda^s/s! = s!/(x_1!\cdots x_k!)\prod_i(\lambda_i/\Lambda)^{x_i}</span>.
+              Both joint laws are therefore <span data-tex>P(x) = K(x \mid s)\,P(S = s)</span> with the same kernel
+              <span data-tex>K</span>, and summing <span data-tex>|P(x) - Q(x)| = K(x \mid s)\,|P(S = s) - Q(S = s)|</span> over the
+              <span data-tex>x</span> with sum <span data-tex>s</span> leaves <span data-tex>|P(S = s) - Q(S = s)|</span>. ∎
+            </p>
+            <p>
+              <strong>Proposition 4</strong> (Le Cam, 1960). <span data-tex>d_{TV} \le n\,q\,(1 - e^{-q}) \le \Lambda^2/n</span>, with
+              <span data-tex>q = \Lambda/n</span>.
+            </p>
+            <p>
+              <i>Proof.</i> By Proposition 3 it suffices to compare a sum of <span data-tex>n</span> independent Bernoulli variables of
+              probability <span data-tex>q</span> with a sum of <span data-tex>n</span> independent Poisson variables of mean
+              <span data-tex>q</span>, whose sum is Poisson of mean <span data-tex>nq = \Lambda</span>. For one pair,
+              <span data-tex>P(\text{Bernoulli} = 0) = 1 - q \le e^{-q}</span>, and the difference of the two laws is
+              <span data-tex>d_{TV} = q(1 - e^{-q}) \le q^2</span>; a coupling attains it, a pair of variables with these laws that differ
+              with exactly that probability. Coupling the <span data-tex>n</span> pairs independently, the two sums differ only if one pair
+              does, an event of probability at most <span data-tex>n q (1 - e^{-q})</span>, which bounds the distance between their laws. ∎
+            </p>
+            <p>
+              The bound is of the right order but not sharp. The ratio of the two generating functions,
+              <span data-tex>(1 + \Lambda(z - 1)/n)^n e^{-\Lambda(z-1)} = 1 - \Lambda^2(z - 1)^2/(2n) + O(n^{-2})</span>, shows that
+              <span data-tex>n\,d_{TV}</span> tends to <span data-tex>c = \tfrac{\Lambda^2}{4}\sum_x |q(x) - 2q(x-1) + q(x-2)|</span>, where
+              <span data-tex>q</span> is the Poisson law of mean <span data-tex>\Lambda</span>; for <span data-tex>\Lambda =</span>
+              {{fig.mult.total}}, <span data-tex>c =</span> {{fig.mult.constant}}, {{fig.mult.ratio}} times smaller than
+              <span data-tex>\Lambda^2 =</span> {{fig.mult.totalSq}}.
+            </p>
+          </section>
+
+          <!-- ===================================================== §8 -->
+          <section class="hw-section" id="s8" aria-labelledby="s8-title">
+            <h2 id="s8-title"><a class="section-anchor" href="#s8" aria-label="Section 8, link to this section">§8</a> How fast the limit is reached</h2>
+            <p>
+              The computations use <span data-tex>k = 2</span> categories with <span data-tex>\lambda_1 =</span> {{fig.mult.l1}} and
+              <span data-tex>\lambda_2 =</span> {{fig.mult.l2}}. Table 5 follows the first proof on the cell
+              <span data-tex>x =</span> {{fig.mult.cell}}: the factor <span data-tex>A_n</span> rises to 1, <span data-tex>B_n</span> falls to
+              <span data-tex>e^{-\Lambda}</span>, and the probability approaches its limit {{fig.mult.limit}} with a relative error that falls
+              tenfold for each tenfold increase of <span data-tex>n</span>. The factors are computed as products of
+              <span data-tex>1 - j/n</span> in logarithms, never as the quotient of two factorials, which for
+              <span data-tex>n = 10^6</span> would lose every significant digit.
+            </p>
+            <figure class="table-figure" aria-labelledby="table5-caption">
+              <figcaption id="table5-caption">
+                <span class="table-figure__no">Table 5.</span>The three factors (12) of the multinomial probability of the cell
+                {{fig.mult.cell}}, <span data-tex>s = 4</span>, for growing <span data-tex>n</span>, against the product of Poisson
+                probabilities (11).
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table5-caption"><!-- @figure id=factors --></div>
+            </figure>
+            <p>
+              Figure 5 shows the law of the total, which by Proposition 3 carries the whole distance: for <span data-tex>n = 5</span> the
+              binomial law cannot exceed 5 and is too concentrated, and by <span data-tex>n = 50</span> the two laws are hard to tell apart.
+              Table 6 and Figure 6 give the exact distance, summed over every pair of counts up to 30, where the Poisson tail is below
+              <span data-tex>10^{-15}</span>. The joint and total distances agree to the last digit, as Proposition 3 requires; the distance
+              is {{fig.mult.d10}} at <span data-tex>n = 10</span>, {{fig.mult.d100}} at <span data-tex>n = 100</span> and
+              {{fig.mult.d1000}} at <span data-tex>n = 1000</span>; <span data-tex>n\,d_{TV}</span> settles on {{fig.mult.constant}}; and the
+              coupling bound holds everywhere, {{fig.mult.ratio}} times too high for large <span data-tex>n</span>.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig5-title">
+              <div class="chart-figure__canvas"><!-- @figure id=totals --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig5-title">
+                  <span class="pplot__fig-no">Figure 5.</span>The binomial total against its Poisson limit
+                  <span class="pplot__provenance">Exact</span>
+                </p>
+                <p>
+                  Bars: the probabilities, in percent, of the total <span data-tex>S \sim \mathrm{Bin}(n, \Lambda/n)</span> for
+                  <span data-tex>n = 5, 10, 50</span>. Stepped line: the Poisson probabilities of mean <span data-tex>\Lambda =</span>
+                  {{fig.mult.total}}. The panel titles give the exact total variation distance.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="table-figure" aria-labelledby="table6-caption">
+              <figcaption id="table6-caption">
+                <span class="table-figure__no">Table 6.</span>The exact total variation distance between the multinomial counts
+                <span data-tex>(N_1, N_2)</span> and independent Poisson counts, computed jointly and from the total, with the coupling bound
+                <span data-tex>nq(1 - e^{-q})</span>, the cruder <span data-tex>\Lambda^2/n</span>, and the variance and correlation of the
+                multinomial counts.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table6-caption"><!-- @figure id=distance --></div>
+            </figure>
+            <figure class="chart-figure" aria-labelledby="fig6-title">
+              <div class="chart-figure__canvas"><!-- @figure id=distanceFig --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig6-title">
+                  <span class="pplot__fig-no">Figure 6.</span>The distance falls as 1/n
+                  <span class="pplot__provenance">Exact</span>
+                </p>
+                <p>
+                  Points: the exact distance of Table 6 on base-10 logarithmic axes. Solid: the asymptote
+                  <span data-tex>c/n</span>, <span data-tex>c =</span> {{fig.mult.constant}}. Dashed: the bound
+                  <span data-tex>\Lambda^2/n</span>. Both lines have slope <span data-tex>-1</span>.
+                </p>
+              </figcaption>
+            </figure>
+            <p>
+              Finally the limit can be seen in simulated trials, drawn one by one as the definition says. For each
+              <span data-tex>n</span>, {{fig.trials.replicates}} vectors of counts are compared with the product of Poisson laws by
+              Pearson's <span data-tex>\chi^2</span> test on the joint cells, pooled until every expected count is at least 5 (Table 7). At
+              <span data-tex>n = 10</span> the test rejects the Poisson law at <span data-tex>p =</span> {{fig.trials.p10}}; at
+              <span data-tex>n = 100</span> and <span data-tex>n = 1000</span> it accepts it, with <span data-tex>p =</span>
+              {{fig.trials.p100}} and {{fig.trials.p1000}}. A sample of this size cannot detect a distance of order
+              <span data-tex>10^{-2}</span> or below.
+            </p>
+            <figure class="table-figure" aria-labelledby="table7-caption">
+              <figcaption id="table7-caption">
+                <span class="table-figure__no">Table 7.</span>Simulated multinomial counts against independent Poisson counts of means
+                {{fig.mult.l1}} and {{fig.mult.l2}}: the mean of <span data-tex>N_1</span>, the correlation of the counts, and Pearson's test
+                on the pooled joint cells.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table7-caption"><!-- @figure id=trials --></div>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §9 -->
+          <section class="hw-section" id="s9" aria-labelledby="s9-title">
+            <h2 id="s9-title"><a class="section-anchor" href="#s9" aria-label="Section 9, link to this section">§9</a> Exercise 3: Markov's inequality</h2>
+            <p>
+              <strong>Theorem 2</strong> (Markov's inequality). If <span data-tex>X \ge 0</span> and <span data-tex>a \gt 0</span>, then
+            </p>
+            <div class="equation" id="eq-14">
+              <div data-tex-display>P(X \ge a) \le \frac{E[X]}{a}.</div>
+              <span class="equation__no">(14)</span>
+            </div>
+            <p>
+              The idea is that a non-negative variable cannot put much probability far above its mean: if a share
+              <span data-tex>P(X \ge a)</span> of the mass sat at <span data-tex>a</span> or beyond, it alone would contribute at least
+              <span data-tex>a\,P(X \ge a)</span> to the mean, and the rest, being non-negative, could not take anything away. The proof is
+              that sentence written for each kind of law.
+            </p>
+            <h3 id="s9-1">9.1 Discrete laws</h3>
+            <p>
+              Let <span data-tex>X</span> take the values <span data-tex>x_1, x_2, \dots \ge 0</span> with probabilities
+              <span data-tex>p_1, p_2, \dots</span>. Split the sum that defines the mean according to whether
+              <span data-tex>x_j \ge a</span>, drop the first part, which is non-negative, and bound each remaining
+              <span data-tex>x_j</span> below by <span data-tex>a</span>:
+            </p>
+            <div class="equation" id="eq-15">
+              <div data-tex-display>
+                E[X] = \sum_{x_j \lt a} x_j p_j + \sum_{x_j \ge a} x_j p_j \;\ge\; \sum_{x_j \ge a} x_j p_j \;\ge\; a \sum_{x_j \ge a} p_j = a\,P(X \ge a).
+              </div>
+              <span class="equation__no">(15)</span>
+            </div>
+            <p>Dividing by <span data-tex>a \gt 0</span> gives (14). ∎</p>
+            <h3 id="s9-2">9.2 Continuous laws</h3>
+            <p>
+              If <span data-tex>X</span> has a density <span data-tex>f</span>, with <span data-tex>f(x) = 0</span> for
+              <span data-tex>x \lt 0</span>, the same steps apply to the integral:
+            </p>
+            <div class="equation" id="eq-16">
+              <div data-tex-display>
+                E[X] = \int_0^a x f(x)\,dx + \int_a^\infty x f(x)\,dx \;\ge\; \int_a^\infty x f(x)\,dx \;\ge\; a \int_a^\infty f(x)\,dx = a\,P(X \ge a).
+              </div>
+              <span class="equation__no">(16)</span>
+            </div>
+            <p>
+              The first inequality holds because the integrand <span data-tex>x f(x)</span> is non-negative on <span data-tex>[0, a]</span>,
+              the second because <span data-tex>x \ge a</span> on the domain of the second integral. ∎
+            </p>
+            <h3 id="s9-3">9.3 Any law</h3>
+            <p>
+              Both proofs are the same statement about functions, and it holds without any assumption on the law. For every outcome,
+              <span data-tex>a\,\mathbf{1}\{X \ge a\} \le X</span>: when <span data-tex>X \ge a</span> the left side is
+              <span data-tex>a \le X</span>, and otherwise it is <span data-tex>0 \le X</span>. Expectation is monotone and
+              <span data-tex>E[\mathbf{1}_A] = P(A)</span>, so
+            </p>
+            <div class="equation" id="eq-17">
+              <div data-tex-display>a\,P(X \ge a) = E\bigl[a\,\mathbf{1}\{X \ge a\}\bigr] \le E[X].</div>
+              <span class="equation__no">(17)</span>
+            </div>
+            <p>
+              This is the Lebesgue integral of homework 5 at work: <span data-tex>E[X] = \int X\,dP</span> is defined for every
+              non-negative random variable, discrete, continuous, mixed or singular, and is monotone, so (17) covers every case at once,
+              and (15) and (16) are its two most common instances. It also covers <span data-tex>E[X] = \infty</span>, where the inequality
+              says nothing, and it applies verbatim to the empirical law of a sample, which puts mass <span data-tex>1/n</span> on each
+              observation: the share of a non-negative sample at or above <span data-tex>a</span> never exceeds
+              <span data-tex>\bar{x}/a</span>. ∎
+            </p>
+            <h3 id="s9-4">9.4 When the bound is attained</h3>
+            <p>
+              Equality in (17) requires <span data-tex>E[X - a\mathbf{1}\{X \ge a\}] = 0</span> for a non-negative variable, that is
+              <span data-tex>X = a\mathbf{1}\{X \ge a\}</span> with probability one: <span data-tex>X</span> takes only the values 0 and
+              <span data-tex>a</span>. Conversely, the law <span data-tex>P(X = a) = \mu/a</span>, <span data-tex>P(X = 0) = 1 - \mu/a</span>
+              has mean <span data-tex>\mu</span> and attains the bound. So (14) is the best bound that uses only the mean and the sign:
+              no smaller constant works for every law. It is also crude for any particular law, as Figure 7 and Table 8 show: for the
+              exponential law the probability of exceeding ten times the mean is {{fig.ineq.exp10}}, against the bound 0.1, and even the
+              Pareto law of shape 3, with its polynomial tail, gives only {{fig.ineq.pareto10}}.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig7-title">
+              <div class="chart-figure__canvas"><!-- @figure id=markov --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig7-title">
+                  <span class="pplot__fig-no">Figure 7.</span>Markov's bound against exact upper tails
+                  <span class="pplot__provenance">Exact</span>
+                </p>
+                <p>
+                  The probability <span data-tex>P(X \ge a)</span> (solid) of four non-negative laws, against the bound
+                  <span data-tex>E[X]/a</span> (dashed), with <span data-tex>a</span> in units of the mean. The Poisson tail is a step
+                  function, since it jumps at each integer. Every tail lies below the bound.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="table-figure" aria-labelledby="table8-caption">
+              <figcaption id="table8-caption">
+                <span class="table-figure__no">Table 8.</span>The exact probability <span data-tex>P(X \ge a)</span> at two, four and ten
+                times the mean, for four non-negative laws and the two-point law on <span data-tex>\{0, 2\mu\}</span>, which attains the
+                bound at <span data-tex>a = 2\mu</span>; last row, Markov's bound <span data-tex>\mu/a</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table8-caption"><!-- @figure id=markovTable --></div>
+            </figure>
+            <p>
+              Markov's inequality becomes a family of inequalities when it is applied to functions of <span data-tex>X</span>. For any
+              non-decreasing <span data-tex>g \ge 0</span> with <span data-tex>g(a) \gt 0</span>,
+              <span data-tex>P(X \ge a) \le P(g(X) \ge g(a)) \le E[g(X)]/g(a)</span>. With <span data-tex>g(x) = |x|^p</span> this bounds a
+              tail by a moment, <span data-tex>P(|X| \ge a) \le E|X|^p/a^p</span>; with <span data-tex>g(x) = e^{tx}</span> it gives
+              Chernoff's bound <span data-tex>P(X \ge a) \le \inf_{t \gt 0} e^{-ta} E[e^{tX}]</span>, which decays exponentially for sums of
+              independent variables; and with <span data-tex>g(x) = x^2</span> applied to <span data-tex>X - \mu</span> it gives the next
+              theorem.
+            </p>
+          </section>
+
+          <!-- ===================================================== §10 -->
+          <section class="hw-section" id="s10" aria-labelledby="s10-title">
+            <h2 id="s10-title"><a class="section-anchor" href="#s10" aria-label="Section 10, link to this section">§10</a> Chebyshev's inequality</h2>
+            <p>
+              <strong>Theorem 3</strong> (Bienaymé–Chebyshev). If <span data-tex>X</span> has mean <span data-tex>\mu</span> and finite variance
+              <span data-tex>\sigma^2</span>, then for every <span data-tex>\varepsilon \gt 0</span>, and in particular for
+              <span data-tex>\varepsilon = k\sigma</span>,
+            </p>
+            <div class="equation" id="eq-18">
+              <div data-tex-display>
+                P(|X - \mu| \ge \varepsilon) \le \frac{\sigma^2}{\varepsilon^2}, \qquad P(|X - \mu| \ge k\sigma) \le \frac{1}{k^2}.
+              </div>
+              <span class="equation__no">(18)</span>
+            </div>
+            <h3 id="s10-1">10.1 Proof</h3>
+            <p>
+              The variable <span data-tex>Y = (X - \mu)^2</span> is non-negative, with <span data-tex>E[Y] = \sigma^2</span>, and the events
+              <span data-tex>\{|X - \mu| \ge \varepsilon\}</span> and <span data-tex>\{Y \ge \varepsilon^2\}</span> are the same, because
+              squaring is increasing on <span data-tex>[0, \infty)</span>. Markov's inequality (14) for <span data-tex>Y</span> at
+              <span data-tex>a = \varepsilon^2</span> gives
+              <span data-tex>P(|X - \mu| \ge \varepsilon) = P(Y \ge \varepsilon^2) \le E[Y]/\varepsilon^2 = \sigma^2/\varepsilon^2</span>. ∎
+            </p>
+            <p>
+              Because it rests on (17), the proof holds for every law with a finite variance. Written out for a density it is a single line,
+              which bounds the integrand on the tail by a quantity at least 1 there and then extends the integral to the whole line:
+            </p>
+            <div class="equation" id="eq-19">
+              <div data-tex-display>
+                P(|X - \mu| \ge \varepsilon) = \int_{|x - \mu| \ge \varepsilon} f(x)\,dx \le \int_{|x - \mu| \ge \varepsilon}
+                \frac{(x - \mu)^2}{\varepsilon^2}\,f(x)\,dx \le \frac{1}{\varepsilon^2}\int_{-\infty}^{\infty} (x - \mu)^2 f(x)\,dx = \frac{\sigma^2}{\varepsilon^2},
+              </div>
+              <span class="equation__no">(19)</span>
+            </div>
+            <p>
+              and for a discrete law the integrals become sums over the values <span data-tex>x_j</span> weighted by
+              <span data-tex>p_j</span>.
+            </p>
+            <h3 id="s10-2">10.2 When the bound is attained</h3>
+            <p>
+              For <span data-tex>k \ge 1</span>, the three-point law <span data-tex>P(X = \mu \pm k\sigma) = 1/(2k^2)</span>,
+              <span data-tex>P(X = \mu) = 1 - 1/k^2</span> has mean <span data-tex>\mu</span>, variance
+              <span data-tex>2 \cdot k^2\sigma^2/(2k^2) = \sigma^2</span>, and <span data-tex>P(|X - \mu| \ge k\sigma) = 1/k^2</span>: the bound
+              is attained, and no smaller constant can hold for all laws. By the equality condition of §9.4 applied to
+              <span data-tex>Y</span>, it is attained only by laws on <span data-tex>\{\mu - k\sigma, \mu, \mu + k\sigma\}</span>. For
+              <span data-tex>k \le 1</span> the bound exceeds 1 and says nothing. When only one tail matters, Cantelli's inequality improves
+              it to <span data-tex>P(X - \mu \ge k\sigma) \le 1/(1 + k^2)</span>: apply Markov's inequality to
+              <span data-tex>(X - \mu + t)^2</span> at level <span data-tex>(k\sigma + t)^2</span> to get
+              <span data-tex>(\sigma^2 + t^2)/(k\sigma + t)^2</span> for every <span data-tex>t \gt 0</span>, and choose
+              <span data-tex>t = \sigma/k</span>.
+            </p>
+            <h3 id="s10-3">10.3 The bound against exact tails</h3>
+            <p>
+              Figure 8 and Table 9 set the bound against the exact two-sided tails of six laws, standardised by their own mean and standard
+              deviation, together with the share of {{fig.ineq.draws}} simulated values beyond <span data-tex>k\sigma</span>. Every tail
+              lies below <span data-tex>1/k^2</span>, and only the three-point law touches it. For the normal law the bound is very
+              conservative: two standard deviations hold all but {{fig.ineq.normal2}} of the mass, against the guaranteed 0.25, and three all
+              but {{fig.ineq.normal3}}, against 0.1111. The heavier tails of the Laplace and Pareto laws come closer at
+              <span data-tex>k = 3</span> ({{fig.ineq.laplace3}} and {{fig.ineq.pareto3}}), but remain far from it. The price of a bound that
+              holds for every law is that it is loose for each one.
+            </p>
+            <figure class="chart-figure" aria-labelledby="fig8-title">
+              <div class="chart-figure__canvas"><!-- @figure id=chebyshev --></div>
+              <figcaption class="pplot__caption">
+                <p class="pplot__caption-title" id="fig8-title">
+                  <span class="pplot__fig-no">Figure 8.</span>Chebyshev's bound against exact two-sided tails
+                  <span class="pplot__provenance">Exact and simulated</span>
+                </p>
+                <p>
+                  The probability <span data-tex>P(|X - \mu| \ge k\sigma)</span> (solid) of six laws, against the bound
+                  <span data-tex>1/k^2</span> (dashed). Points: the share of {{fig.ineq.draws}} simulated values beyond
+                  <span data-tex>k\sigma</span>, for the laws sampled by inversion. The uniform tail reaches zero at
+                  <span data-tex>k = \sqrt{3}</span>, the end of its support; the Poisson tail jumps where <span data-tex>\mu \pm k\sigma</span>
+                  crosses an integer.
+                </p>
+              </figcaption>
+            </figure>
+            <figure class="table-figure" aria-labelledby="table9-caption">
+              <figcaption id="table9-caption">
+                <span class="table-figure__no">Table 9.</span>The exact probability <span data-tex>P(|X - \mu| \ge k\sigma)</span> at
+                <span data-tex>k = 1.5, 2, 3</span> for six laws and the three-point law that attains the bound at
+                <span data-tex>k = 2</span>; last row, Chebyshev's bound <span data-tex>1/k^2</span>.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table9-caption"><!-- @figure id=chebTable --></div>
+            </figure>
+            <h3 id="s10-4">10.4 What the bound is for</h3>
+            <p>
+              Its value lies in needing nothing but a variance. Applied to the mean <span data-tex>\bar{X}_n</span> of
+              <span data-tex>n</span> independent variables of variance <span data-tex>\sigma^2</span>, whose variance is
+              <span data-tex>\sigma^2/n</span>, it gives
+            </p>
+            <div class="equation" id="eq-20">
+              <div data-tex-display>P\bigl(|\bar{X}_n - \mu| \ge \varepsilon\bigr) \le \frac{\sigma^2}{n\varepsilon^2} \longrightarrow 0,</div>
+              <span class="equation__no">(20)</span>
+            </div>
+            <p>
+              the weak law of large numbers of homeworks 3 and 7 in one line, with an explicit rate. It also sizes a simulation without any
+              assumption on the shape of the law. The values of geometric Brownian motion at <span data-tex>T</span> have standard deviation
+              {{fig.mc.sd}} and a skewed law. With {{fig.params.paths}} paths, (20) guarantees that the simulated mean lies within
+              {{fig.mc.chebHalf}} of the exact one with probability at least 0.95; the central limit theorem gives the narrower
+              {{fig.mc.cltHalf}}, but only as an approximation. The observed error of Table 3 is {{fig.mc.error}}. To guarantee an error
+              below 1 with probability 0.95, Chebyshev asks for {{fig.mc.chebN}} paths and the normal approximation for {{fig.mc.cltN}}, a
+              ratio of <span data-tex>1/(0.05 \cdot 1.96^2) \approx</span> {{fig.mc.ratio}} that does not depend on the law.
+            </p>
+            <p>
+              Because §9.3 holds for every law, it holds for the empirical law of a sample, with the sample mean <span data-tex>\bar{x}</span>
+              and the standard deviation <span data-tex>s</span> of divisor <span data-tex>n</span> in place of <span data-tex>\mu</span> and
+              <span data-tex>\sigma</span>: no sample can put more than a quarter of its values two standard deviations from its mean.
+              Table 10 checks this on the simulated values of exercise 1.
+            </p>
+            <figure class="table-figure" aria-labelledby="table10-caption">
+              <figcaption id="table10-caption">
+                <span class="table-figure__no">Table 10.</span>The inequalities applied to the empirical laws of the simulated values of
+                exercise 1: the share of values at least <span data-tex>2s</span> and <span data-tex>3s</span> from the sample mean
+                (Chebyshev), and at least twice and four times the sample mean (Markov, for non-negative samples). The last row gives the
+                bounds.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="table10-caption"><!-- @figure id=empirical --></div>
+            </figure>
+          </section>
+
+          <!-- ===================================================== §11 -->
+          <section class="hw-section" id="s11" aria-labelledby="s11-title">
+            <h2 id="s11-title"><a class="section-anchor" href="#s11" aria-label="Section 11, link to this section">§11</a> Conclusion</h2>
+            <p>
+              The random walk of homework 3, rescaled by <span data-tex>\sqrt{\Delta}</span>, is Brownian motion, and one change to its
+              update, a drift and a diffusion coefficient that depend on the level, turns it into geometric Brownian motion or into the
+              Ornstein–Uhlenbeck process. Their exact laws follow from the walk itself: the logarithm of a product of steps, whose squared
+              steps add to <span data-tex>t</span>, gives the log-normal law of geometric Brownian motion with its correction
+              <span data-tex>-\tfrac12\sigma^2 t</span>, and a weighted sum of steps gives the normal law of the Ornstein–Uhlenbeck process
+              and its stationary limit. Driven by the same increments from the same start, the two processes part ways. Geometric Brownian
+              motion moves by percentages, stays positive, spreads exponentially and keeps every deviation, and its mean outruns the typical
+              path; the Ornstein–Uhlenbeck process moves by fixed steps, forgets its start with a half-life of
+              <span data-tex>\ln 2/\theta</span>, settles in a stationary band and has time averages that converge. On one short path,
+              however, least squares mistakes the first for the second.
+            </p>
+            <p>
+              The multinomial counts of <span data-tex>n</span> trials with probabilities <span data-tex>\lambda_i/n</span> converge to
+              independent Poisson variables of means <span data-tex>\lambda_i</span>, as the factorisation of their probabilities and the limit
+              of their generating function show; the negative covariance <span data-tex>-\lambda_i\lambda_j/n</span> that the competition
+              for trials creates disappears in the limit. The distance from the limit equals that of the binomial total, is bounded by
+              <span data-tex>\Lambda^2/n</span> and behaves as {{fig.mult.constant}}<span data-tex>/n</span> for
+              <span data-tex>\Lambda =</span> {{fig.mult.total}}.
+            </p>
+            <p>
+              Markov's inequality follows from <span data-tex>a\mathbf{1}\{X \ge a\} \le X</span> and the monotonicity of the expectation,
+              which makes the proof the same for discrete, continuous and general laws, and Chebyshev's inequality is Markov's applied to
+              <span data-tex>(X - \mu)^2</span>. Both are attained, by laws on two and three points, so neither can be improved without
+              further assumptions; for any given law they are loose, by an order of magnitude for the normal law. What they buy is
+              generality: a bound on the error of a mean, and so a weak law of large numbers and a size for a simulation, from a variance
+              alone.
+            </p>
+          </section>
+
+          <!-- ===================================================== References -->
+          <section class="hw-section references" id="references" aria-labelledby="references-title">
+            <h2 id="references-title"><a class="section-anchor" href="#references" aria-label="References, link to this section">Ref.</a> References</h2>
+            <ol>
+              <li>Barbour, A. D., Holst, L., &amp; Janson, S. (1992). <cite>Poisson Approximation</cite>. Oxford University Press.</li>
+              <li>Billingsley, P. (1995). <cite>Probability and Measure</cite> (3rd ed.). Wiley.</li>
+              <li>Black, F., &amp; Scholes, M. (1973). The pricing of options and corporate liabilities. <cite>Journal of Political Economy</cite>, 81(3), 637–654.</li>
+              <li>Chebyshev, P. L. (1867). Des valeurs moyennes. <cite>Journal de mathématiques pures et appliquées</cite>, 2e série, 12, 177–184.</li>
+              <li>Dickey, D. A., &amp; Fuller, W. A. (1979). Distribution of the estimators for autoregressive time series with a unit root. <cite>Journal of the American Statistical Association</cite>, 74(366), 427–431.</li>
+              <li>Donsker, M. D. (1951). An invariance principle for certain probability limit theorems. <cite>Memoirs of the American Mathematical Society</cite>, 6.</li>
+              <li>Feller, W. (1968). <cite>An Introduction to Probability Theory and Its Applications</cite>, Vol. I (3rd ed.). Wiley.</li>
+              <li>Glasserman, P. (2003). <cite>Monte Carlo Methods in Financial Engineering</cite>. Springer.</li>
+              <li>Grimmett, G., &amp; Stirzaker, D. (2020). <cite>Probability and Random Processes</cite> (4th ed.). Oxford University Press.</li>
+              <li>Kloeden, P. E., &amp; Platen, E. (1992). <cite>Numerical Solution of Stochastic Differential Equations</cite>. Springer.</li>
+              <li>Le Cam, L. (1960). An approximation theorem for the Poisson binomial distribution. <cite>Pacific Journal of Mathematics</cite>, 10(4), 1181–1197.</li>
+              <li>Øksendal, B. (2003). <cite>Stochastic Differential Equations</cite> (6th ed.). Springer.</li>
+              <li>Samuelson, P. A. (1965). Rational theory of warrant pricing. <cite>Industrial Management Review</cite>, 6(2), 13–39.</li>
+              <li>Tang, C. Y., &amp; Chen, S. X. (2009). Parameter estimation and bias correction for diffusion processes. <cite>Journal of Econometrics</cite>, 149(1), 65–81.</li>
+              <li>Uhlenbeck, G. E., &amp; Ornstein, L. S. (1930). On the theory of the Brownian motion. <cite>Physical Review</cite>, 36(5), 823–841.</li>
+              <li>Vasicek, O. (1977). An equilibrium characterization of the term structure. <cite>Journal of Financial Economics</cite>, 5(2), 177–188.</li>
+            </ol>
+          </section>
+
+          <!-- ===================================================== Appendix -->
+          <section class="hw-section" id="appendix" aria-labelledby="appendix-title">
+            <h2 id="appendix-title"><a class="section-anchor" href="#appendix" aria-label="Appendix, link to this section">App.</a> Parameters</h2>
+            <figure class="table-figure" aria-labelledby="tableA1-caption">
+              <figcaption id="tableA1-caption">
+                <span class="table-figure__no">Table A1.</span>The parameters of the computation. Every number on the page follows from them.
+              </figcaption>
+              <div class="data-table--scroll" tabindex="0" role="region" aria-labelledby="tableA1-caption"><!-- @figure id=parameters --></div>
+            </figure>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <!-- @include partials/site-footer.html -->
+  </body>
+</html>
