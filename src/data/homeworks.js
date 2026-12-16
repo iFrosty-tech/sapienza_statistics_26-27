@@ -144,4 +144,15 @@ export default [
     published: '2026-12-08',
     status: 'published',
   },
+  {
+    number: 12,
+    label: 'Homework 10',
+    shortLabel: '10',
+    title: 'Geometric Brownian motion and the Ornstein–Uhlenbeck process, the Poisson limit of the multinomial law, and Markov’s and Chebyshev’s inequalities',
+    abstract:
+      'The random walk of homework 3, rescaled to Brownian motion, is turned into geometric Brownian motion and into the Ornstein–Uhlenbeck process by changing the drift and the diffusion coefficient of its Euler–Maruyama update, and the exact laws of both are derived from the walk itself: the log-normal law from the logarithm of a product of steps, whose squared steps add up to t, and the normal law and its stationary limit from a weighted sum of steps. Driven by the same increments, 10,000 paths of each reproduce those laws and part ways: geometric Brownian motion stays positive, spreads exponentially and keeps every deviation, its mean outrunning its median, while the Ornstein–Uhlenbeck process forgets its start with a half-life of ln 2/θ, settles in a stationary band and has convergent time averages, a difference that least squares on a short path fails to detect. The multinomial counts of n trials with probabilities λᵢ/n are proved to converge to independent Poisson variables, from their probabilities and from their generating function, at a total variation distance that equals that of the binomial total, is bounded by Λ²/n and behaves as 0.83/n for Λ = 3.5. Markov’s and Chebyshev’s inequalities are proved for discrete, continuous and general laws, shown to be attained by laws on two and three points, and set against exact tails, where they are loose by an order of magnitude for the normal law yet still size a simulation from a variance alone.',
+    topics: ['Stochastic differential equations', 'Geometric Brownian motion', 'Ornstein–Uhlenbeck process', 'Poisson approximation', 'Probability inequalities'],
+    published: '2026-12-16',
+    status: 'published',
+  },
 ];

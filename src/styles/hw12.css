@@ -1,0 +1,24 @@
+/*
+ * Homework 10: simulated paths of the diffusions, drawn as thin plot-red lines without points, under the ink
+ * of the exact means, quantiles and bounds (hw10.css).
+ */
+
+.chart__trace.chart__trace--path {
+  stroke: var(--plot);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: 0.8;
+}
+
+/* Several paths share one panel: thinner still, so that crossings stay legible. */
+.chart-figure--fan .chart__trace.chart__trace--path {
+  stroke-width: 0.8;
+  opacity: 0.6;
+}
+
+@media print {
+  .chart__trace.chart__trace--path,
+  .chart-figure--fan .chart__trace.chart__trace--path {
+    opacity: 1;
+  }
+}
